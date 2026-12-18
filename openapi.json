@@ -1,0 +1,3217 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RPG Meet API",
+    "version": "1",
+    "description": "Act at an RPG Meet table you own or have sat at. Make a token in the app's account sheet. 120 requests a minute per token."
+  },
+  "servers": [
+    {
+      "url": "https://rpgmeet.app/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "get_me",
+        "summary": "Get my account",
+        "description": "Your account id, name and free video time left.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/tables": {
+      "get": {
+        "operationId": "list_tables",
+        "summary": "List my tables",
+        "description": "The tables you own, and the tables you sat at lately. A token limited to one table sees only that table.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games": {
+      "get": {
+        "operationId": "list_games",
+        "summary": "List the games",
+        "description": "The games a table can be set to. No token needed.",
+        "tags": [
+          "Games"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/tables/{table}": {
+      "get": {
+        "operationId": "get_table",
+        "summary": "Get the table",
+        "description": "The table now: plan and lock, who is there, background, spotlight, initiative and how much is on the board.",
+        "tags": [
+          "Table and scene"
+        ],
+        "x-action": "table.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/background": {
+      "put": {
+        "operationId": "set_background",
+        "summary": "Set the background",
+        "description": "The background everyone sees. A built-in one by id, or \"custom\" with an image: a data URL or an https link to a gif, webp, png, jpeg or avif, up to 3 MB.",
+        "tags": [
+          "Table and scene"
+        ],
+        "x-action": "background.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "wood",
+                      "felt",
+                      "slate",
+                      "parchment",
+                      "starry",
+                      "tavern",
+                      "custom"
+                    ]
+                  },
+                  "image": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/spotlight": {
+      "put": {
+        "operationId": "set_spotlight",
+        "summary": "Spotlight a person",
+        "description": "Spotlights one participant's tile for everyone (peerId from the people list), or ends it with null.",
+        "tags": [
+          "Table and scene"
+        ],
+        "x-action": "spotlight.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "peerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "peerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/undo": {
+      "post": {
+        "operationId": "undo",
+        "summary": "Undo my last removal",
+        "description": "Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, or a shared deck you shuffled, replaced or turned off. Works once, for your latest such action only.",
+        "tags": [
+          "Undo"
+        ],
+        "x-action": "undo",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scene": {
+      "put": {
+        "operationId": "set_scene",
+        "summary": "Set the scene",
+        "description": "Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order.",
+        "tags": [
+          "Table and scene"
+        ],
+        "x-action": "scene.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "background": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "music": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "spotlight": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "look": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative": {
+      "get": {
+        "operationId": "get_initiative",
+        "summary": "Get the initiative order",
+        "description": "Entries in order, whose turn it is, the round, and names used before.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative/entries": {
+      "post": {
+        "operationId": "add_to_initiative",
+        "summary": "Add to the initiative order",
+        "description": "Adds a name (a player, creature or NPC) and the nickname of the participant who plays it.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.add",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "owner": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "owner"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative/entries/{id}": {
+      "delete": {
+        "operationId": "remove_from_initiative",
+        "summary": "Remove from the initiative order",
+        "description": "Removes one entry by its id.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "move_in_initiative",
+        "summary": "Move in the initiative order",
+        "description": "Moves an entry to position `to`, counted from 0.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.move",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative/next": {
+      "post": {
+        "operationId": "next_turn",
+        "summary": "Next turn",
+        "description": "Passes the turn to the next entry. `from` is the turn the caller saw; if someone was faster, nothing happens.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.next",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative/stop": {
+      "post": {
+        "operationId": "end_round",
+        "summary": "End the round",
+        "description": "Ends the round and keeps the order.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.stop",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/initiative/clear": {
+      "post": {
+        "operationId": "clear_initiative",
+        "summary": "Clear the initiative order",
+        "description": "Empties the order. Names used before stay offered.",
+        "tags": [
+          "Initiative"
+        ],
+        "x-action": "initiative.clear",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items": {
+      "get": {
+        "operationId": "get_board",
+        "summary": "List the board",
+        "description": "Everything on the board you can see, bottom to top: hidden items only if you put them there.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "add_to_board",
+        "summary": "Add to the board",
+        "description": "Adds a note (text), a token (a label of up to 3 letters), a picture (image: a data URL or an https link to a webp, jpeg or png, up to 1 MB) or a pen stroke (points). hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.add",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "picture",
+                      "note",
+                      "token",
+                      "stroke"
+                    ]
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "w": {
+                    "type": "number"
+                  },
+                  "h": {
+                    "type": "number"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "size": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items/{id}": {
+      "patch": {
+        "operationId": "change_board_item",
+        "summary": "Change a board item",
+        "description": "Moves, resizes or edits one item. hidden: false reveals your hidden item to everyone, true hides your item again. `live` shows a drag to the others without saving it.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.change",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "w": {
+                    "type": "number"
+                  },
+                  "h": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "live": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_from_board",
+        "summary": "Remove a board item",
+        "description": "Takes one item off the board.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items/{id}/front": {
+      "post": {
+        "operationId": "bring_to_front",
+        "summary": "Bring to the front",
+        "description": "Puts one item on top of the others.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.front",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/clear-strokes": {
+      "post": {
+        "operationId": "clear_my_strokes",
+        "summary": "Clear my pen strokes",
+        "description": "Removes the caller's own pen strokes.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.clearStrokes",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/lock": {
+      "put": {
+        "operationId": "lock_table",
+        "summary": "Lock or unlock the table",
+        "description": "Locked: only people the owner lets in can join. Unlocking lets in everyone who is waiting.",
+        "tags": [
+          "Access"
+        ],
+        "x-action": "access.lock",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locked": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "locked"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/waiting/{peerId}/admit": {
+      "post": {
+        "operationId": "admit_person",
+        "summary": "Let someone in",
+        "description": "Lets in a person who is waiting at a locked table.",
+        "tags": [
+          "Access"
+        ],
+        "x-action": "access.admit",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "peerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/waiting/{peerId}/deny": {
+      "post": {
+        "operationId": "turn_away_person",
+        "summary": "Turn someone away",
+        "description": "Turns away a person who is waiting at a locked table.",
+        "tags": [
+          "Access"
+        ],
+        "x-action": "access.deny",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "peerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/people/{peerId}": {
+      "delete": {
+        "operationId": "remove_person",
+        "summary": "Remove a person",
+        "description": "Removes a participant. They cannot come back for the rest of the session.",
+        "tags": [
+          "Access"
+        ],
+        "x-action": "access.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "peerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/music": {
+      "get": {
+        "operationId": "get_music",
+        "summary": "Get the shared music",
+        "description": "What plays for everyone (YouTube or Spotify), whether it plays, the position in seconds now, and who changed it last. media is null when nothing is shared.",
+        "tags": [
+          "Music"
+        ],
+        "x-action": "music.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "set_music",
+        "summary": "Set the shared music",
+        "description": "Shares a YouTube or Spotify link (url) or a media ref with everyone, plays or pauses it (playing) or moves it to a position in seconds. Without url or media, it changes what plays now. media null stops it.",
+        "tags": [
+          "Music"
+        ],
+        "x-action": "music.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "media": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "youtube",
+                              "spotify"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "playing": {
+                    "type": "boolean"
+                  },
+                  "position": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me": {
+      "get": {
+        "operationId": "get_my_setup",
+        "summary": "Get my setup",
+        "description": "Your nickname, look (avatar, title, subtitle, stats, video filters), voice and view at this table.",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "reset_my_setup",
+        "summary": "Reset my setup",
+        "description": "Clears your look, voice, view and nickname at this table. undo brings them back.",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.reset",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me/look": {
+      "patch": {
+        "operationId": "set_my_look",
+        "summary": "Change my look",
+        "description": "Changes only the fields given: avatar (a data URL up to 1 MB, null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters.",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.setLook",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "avatarActive": {
+                    "type": "boolean"
+                  },
+                  "titleActive": {
+                    "type": "boolean"
+                  },
+                  "tableActive": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "titleFontSize": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 45
+                  },
+                  "subtitleFontSize": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 45
+                  },
+                  "tableFontSize": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 24
+                  },
+                  "stats": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "statsPreset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sheet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "filter-blur": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "filter-brightness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "filter-contrast": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "filter-grayscale": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "filter-invert": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "filter-saturate": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "filter-sepia": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me/look/stats/{label}": {
+      "patch": {
+        "operationId": "change_stat",
+        "summary": "Change a stat",
+        "description": "One stat on your tile by label (HP): a new value, or a delta added to its number (\"12/20\" with delta -5 becomes \"7/20\"). A new label is added when a value is given.",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.setStat",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "label",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "delta": {
+                    "type": "integer",
+                    "minimum": -1000,
+                    "maximum": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me/voice": {
+      "patch": {
+        "operationId": "set_my_voice",
+        "summary": "Change my voice",
+        "description": "A preset (none, deep, high, robot, radio, cave) and/or any of the sliders: pitch, bass, treble (-12 to 12), robot, radio, reverb, echo (0 to 100), volume (0 to 200).",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.setVoice",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "deep",
+                      "high",
+                      "robot",
+                      "radio",
+                      "cave"
+                    ]
+                  },
+                  "pitch": {
+                    "type": "number",
+                    "minimum": -12,
+                    "maximum": 12
+                  },
+                  "bass": {
+                    "type": "number",
+                    "minimum": -12,
+                    "maximum": 12
+                  },
+                  "treble": {
+                    "type": "number",
+                    "minimum": -12,
+                    "maximum": 12
+                  },
+                  "robot": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "radio": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "reverb": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "echo": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me/view": {
+      "patch": {
+        "operationId": "set_my_view",
+        "summary": "Change my view",
+        "description": "How the tiles are laid out on your screen (grid, around, filmstrip, side, corner, turn) and the game shown in your Play tab (its tag from list_games).",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.setView",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "grid",
+                      "around",
+                      "filmstrip",
+                      "side",
+                      "corner",
+                      "turn"
+                    ]
+                  },
+                  "game": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/me/nickname": {
+      "patch": {
+        "operationId": "set_my_nickname",
+        "summary": "Change my nickname",
+        "description": "Your name at this table.",
+        "tags": [
+          "My setup"
+        ],
+        "x-action": "me.setNickname",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "nickname"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/rolls": {
+      "post": {
+        "operationId": "roll",
+        "summary": "Roll dice",
+        "description": "Rolls at the table: everyone sees it, or only you with hidden. Either a formula such as \"2d6+3\", or dice: die is a class of the app (PolyDie for plain numbered dice, or a game's die), name its name in the game (\"d20\", \"ability\"), sides its number of faces, count how many. The server draws each face as an index from 0 to sides-1. Plain numbered dice (PolyDie, GeneratedDie, CustomDie) and formulas also get values and a total; game dice get face indexes only, which the app reads with the game's rules.",
+        "tags": [
+          "Rolls"
+        ],
+        "x-action": "rolls.create",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "group": {
+                    "type": "object",
+                    "properties": {
+                      "consolidation": {
+                        "type": "string",
+                        "enum": [
+                          "name",
+                          "size"
+                        ]
+                      },
+                      "sum": {
+                        "type": "boolean"
+                      },
+                      "sorting": {
+                        "type": "string",
+                        "enum": [
+                          "ascending",
+                          "descending"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "modifier": {
+                    "type": "integer",
+                    "minimum": -999,
+                    "maximum": 999
+                  },
+                  "dice": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "die": {
+                          "type": "string",
+                          "enum": [
+                            "AchtungCthulhuChallengeDie",
+                            "AchtungCthulhuTestDie",
+                            "AGEDie",
+                            "AgonDie",
+                            "AlienRPGDie",
+                            "AvatarDie",
+                            "BladesDie",
+                            "BrokenCompassDie",
+                            "BrokenCompassLuckCoin",
+                            "CBRPNKDie",
+                            "CityOfMistDie",
+                            "Coin",
+                            "CthulhuDarkDie",
+                            "CustomDie",
+                            "Deck",
+                            "ExpanseDie",
+                            "FantasyWorldDie",
+                            "FlavoredDie",
+                            "CallOfCthulhuDie",
+                            "CallOfCthulhuCoin",
+                            "FudgeDie",
+                            "LFRDie",
+                            "OrdemParanormalDie",
+                            "PolyDie",
+                            "SeventhSeaDie",
+                            "SixBulletsDie",
+                            "SpireDie",
+                            "HeartDie",
+                            "ValravenDie",
+                            "VampireDie",
+                            "VampireNumberDie",
+                            "VampireV20Die",
+                            "BriscolaDeck",
+                            "JokerDeck",
+                            "CustomDeck",
+                            "ItalianDeck",
+                            "GeneratedDie",
+                            "OGL5eDie",
+                            "SavageWorldsDie",
+                            "PathfinderDie",
+                            "COFantasyDie",
+                            "DungeonWorldDie",
+                            "DeltaGreenDie",
+                            "WarhammerDie",
+                            "ShadowrunDie",
+                            "WorldOfDarknessDie",
+                            "TenCandlesDie",
+                            "KnightsOfTheRoundDie",
+                            "GenesysDie",
+                            "StarWarsDie",
+                            "OneRingFeatDie",
+                            "OneRingSuccessDie",
+                            "DaggerheartDie",
+                            "MutantChroniclesDie"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                        },
+                        "attrs": {
+                          "type": "object",
+                          "properties": {
+                            "die-size": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "display-name": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "has-sum": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "takes-modifier": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "mod": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "color": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "flavor": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "modifier": {
+                          "type": "integer",
+                          "minimum": -999,
+                          "maximum": 999
+                        },
+                        "sides": {
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 1000
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "die",
+                        "name",
+                        "sides",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "formula": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_rolls",
+        "summary": "List rolls",
+        "description": "The table's saved rolls, oldest first: the newest ones, or those before the roll `before` (an id). Hidden rolls are listed to their roller only.",
+        "tags": [
+          "Rolls"
+        ],
+        "x-action": "rolls.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/rolls/reported": {
+      "post": {
+        "operationId": "report_roll",
+        "summary": "Report a roll",
+        "description": "Tells the table a result that happened elsewhere: the faces of physical dice (values), cards drawn from your own deck (card ids as values), or tokens pulled from your own Not the End bag. Saved and shown marked as reported.",
+        "tags": [
+          "Rolls"
+        ],
+        "x-action": "rolls.report",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "group": {
+                    "type": "object",
+                    "properties": {
+                      "consolidation": {
+                        "type": "string",
+                        "enum": [
+                          "name",
+                          "size"
+                        ]
+                      },
+                      "sum": {
+                        "type": "boolean"
+                      },
+                      "sorting": {
+                        "type": "string",
+                        "enum": [
+                          "ascending",
+                          "descending"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "modifier": {
+                    "type": "integer",
+                    "minimum": -999,
+                    "maximum": 999
+                  },
+                  "dice": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "die": {
+                          "type": "string",
+                          "enum": [
+                            "AchtungCthulhuChallengeDie",
+                            "AchtungCthulhuTestDie",
+                            "AGEDie",
+                            "AgonDie",
+                            "AlienRPGDie",
+                            "AvatarDie",
+                            "BladesDie",
+                            "BrokenCompassDie",
+                            "BrokenCompassLuckCoin",
+                            "CBRPNKDie",
+                            "CityOfMistDie",
+                            "Coin",
+                            "CthulhuDarkDie",
+                            "CustomDie",
+                            "Deck",
+                            "ExpanseDie",
+                            "FantasyWorldDie",
+                            "FlavoredDie",
+                            "CallOfCthulhuDie",
+                            "CallOfCthulhuCoin",
+                            "FudgeDie",
+                            "LFRDie",
+                            "OrdemParanormalDie",
+                            "PolyDie",
+                            "SeventhSeaDie",
+                            "SixBulletsDie",
+                            "SpireDie",
+                            "HeartDie",
+                            "ValravenDie",
+                            "VampireDie",
+                            "VampireNumberDie",
+                            "VampireV20Die",
+                            "BriscolaDeck",
+                            "JokerDeck",
+                            "CustomDeck",
+                            "ItalianDeck",
+                            "GeneratedDie",
+                            "OGL5eDie",
+                            "SavageWorldsDie",
+                            "PathfinderDie",
+                            "COFantasyDie",
+                            "DungeonWorldDie",
+                            "DeltaGreenDie",
+                            "WarhammerDie",
+                            "ShadowrunDie",
+                            "WorldOfDarknessDie",
+                            "TenCandlesDie",
+                            "KnightsOfTheRoundDie",
+                            "GenesysDie",
+                            "StarWarsDie",
+                            "OneRingFeatDie",
+                            "OneRingSuccessDie",
+                            "DaggerheartDie",
+                            "MutantChroniclesDie"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                        },
+                        "attrs": {
+                          "type": "object",
+                          "properties": {
+                            "die-size": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "display-name": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "has-sum": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "takes-modifier": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "mod": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "color": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "flavor": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "modifier": {
+                          "type": "integer",
+                          "minimum": -999,
+                          "maximum": 999
+                        },
+                        "values": {
+                          "minItems": 1,
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[^<>&\"'`/\\\\\\u0000-\\u001f\\u007f]*$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "die",
+                        "name",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "tokens": {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "draw",
+                          "risk"
+                        ]
+                      },
+                      "drawn": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "orange",
+                            "purple"
+                          ]
+                        }
+                      },
+                      "risked": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "orange",
+                            "purple"
+                          ]
+                        }
+                      },
+                      "filledWith": {
+                        "type": "object",
+                        "properties": {
+                          "success": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "complication": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "confusion": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "success",
+                          "complication",
+                          "confusion"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "drawn",
+                      "risked",
+                      "filledWith"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/hooks": {
+      "get": {
+        "operationId": "list_webhooks",
+        "summary": "List the webhooks",
+        "description": "The table's webhooks: id, URL (its secret part cut short), format, events, failures in a row, and off once 10 deliveries in a row failed.",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-action": "hooks.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "add_webhook",
+        "summary": "Add a webhook",
+        "description": "Posts the table's public events to an https URL, up to 5 per table. format \"json\" (default) sends {table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format \"discord\" takes a Discord webhook URL and posts a line for rolls, background, music and turns. events: which ones (default all, or those four for Discord). At most 30 posts per hook per minute.",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-action": "hooks.add",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "events": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "roll.created",
+                        "background.changed",
+                        "music.changed",
+                        "initiative.changed",
+                        "spotlight.changed",
+                        "board.changed",
+                        "person.changed",
+                        "scenes.changed",
+                        "deck.changed",
+                        "table.opened"
+                      ]
+                    }
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "discord"
+                    ]
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/hooks/{id}": {
+      "delete": {
+        "operationId": "remove_webhook",
+        "summary": "Remove a webhook",
+        "description": "Stops posting to a webhook (id from list_webhooks). undo puts it back.",
+        "tags": [
+          "Webhooks"
+        ],
+        "x-action": "hooks.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes": {
+      "get": {
+        "operationId": "list_scenes",
+        "summary": "List saved scenes",
+        "description": "The scenes saved at this table, by name, with the parts each one sets (background, music, look).",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes/{name}": {
+      "put": {
+        "operationId": "save_scene",
+        "summary": "Save a scene",
+        "description": "Keeps a scene under a name, to set it later with apply_scene. Give the parts as in set_scene (background, music, look; no spotlight), or none to keep what is set now: the background, the music and your own look. Saving under a name that exists replaces that scene. Up to 30 scenes per table.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.save",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "background": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "music": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "look": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_scene",
+        "summary": "Remove a saved scene",
+        "description": "Removes a saved scene by name. undo brings it back.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes/{name}/apply": {
+      "post": {
+        "operationId": "apply_scene",
+        "summary": "Apply a saved scene",
+        "description": "Sets a saved scene by name (as set_scene does): its background and music for everyone, and its look (title, stats, avatar) as your own look, whoever saved it.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.apply",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/decks": {
+      "get": {
+        "operationId": "get_decks",
+        "summary": "Get the shared decks",
+        "description": "The table's shared decks, by deck: cards left and in all. A deck not listed is each person's own, on their device. Deck is the French deck, JokerDeck the same with two jokers, CustomDeck a French deck of chosen cards, BriscolaDeck and ItalianDeck the Italian ones.",
+        "tags": [
+          "Shared decks"
+        ],
+        "x-action": "deck.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/decks/{deck}": {
+      "put": {
+        "operationId": "share_deck",
+        "summary": "Share a deck",
+        "description": "shared true gives the table one full deck of that kind that everyone draws from (it starts full even if it was shared already); false gives each person their own deck again. cards: the cards for a CustomDeck (\"♥️A\", \"♠️10\", \"🃏\") or an ItalianDeck with the 8 to 10 (\"c1\" to \"c13\"); without it, the standard deck. Undo brings back a deck turned off or replaced.",
+        "tags": [
+          "Shared decks"
+        ],
+        "x-action": "deck.share",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "deck",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Deck",
+                "JokerDeck",
+                "CustomDeck",
+                "BriscolaDeck",
+                "ItalianDeck"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shared": {
+                    "type": "boolean"
+                  },
+                  "cards": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^<>&\"'`/\\\\\\u0000-\\u001f\\u007f]*$"
+                    }
+                  }
+                },
+                "required": [
+                  "shared"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/decks/{deck}/draw": {
+      "post": {
+        "operationId": "draw_cards",
+        "summary": "Draw from the shared deck",
+        "description": "Draws count cards (1 by default) from a shared deck, at random. Saved and shown as a roll: to everyone, or only to you with hidden. The last card drawn puts every card back.",
+        "tags": [
+          "Shared decks"
+        ],
+        "x-action": "deck.draw",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "deck",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Deck",
+                "JokerDeck",
+                "CustomDeck",
+                "BriscolaDeck",
+                "ItalianDeck"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  },
+                  "ref": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                  },
+                  "attrs": {
+                    "type": "object",
+                    "properties": {
+                      "die-size": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "display-name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "has-sum": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "takes-modifier": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "mod": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "color": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      },
+                      "flavor": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/decks/{deck}/shuffle": {
+      "post": {
+        "operationId": "shuffle_deck",
+        "summary": "Shuffle the shared deck",
+        "description": "Puts every card drawn back into a shared deck. Undo takes it back.",
+        "tags": [
+          "Shared decks"
+        ],
+        "x-action": "deck.shuffle",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "deck",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Deck",
+                "JokerDeck",
+                "CustomDeck",
+                "BriscolaDeck",
+                "ItalianDeck"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A personal token, rpgm_..., Read or Control"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

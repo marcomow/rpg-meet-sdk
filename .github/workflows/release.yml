@@ -1,0 +1,63 @@
+name: release
+
+# On a push: check, then publish the version in deno.json if it is not out yet.
+# Every day: regenerate from the live API first; when something changed, bump the patch version and publish.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: write # the daily run commits the regenerated files
+  id-token: write # JSR takes the workflow's identity, no secret needed
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Regenerate from the live API
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          deno task generate
+          if git diff --quiet; then exit 0; fi
+          IFS=. read -r major minor patch <<<"$(jq -r .version deno.json)"
+          jq --arg v "$major.$minor.$((patch + 1))" '.version = $v' deno.json > deno.tmp && mv deno.tmp deno.json
+          deno fmt deno.json
+          deno task check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Follow the API: $(jq -r .version deno.json)"
+          git push
+
+      - run: deno task check
+
+      - name: Publish to JSR
+        if: github.event_name != 'pull_request'
+        run: deno publish
+
+      - name: Publish to npm
+        if: github.event_name != 'pull_request' && env.NODE_AUTH_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version=$(jq -r .version deno.json)
+          if npm view "@rpgmeet/sdk@$version" version >/dev/null 2>&1; then
+            echo "$version is already on npm"
+            exit 0
+          fi
+          deno task npm
+          npm publish ./npm --access public
