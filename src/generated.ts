@@ -3,10 +3,28 @@
 /** Sends one request: the HTTP method, the path under /api/v1 and what the action takes. */
 export type Call = (method: string, path: string, input?: unknown) => Promise<unknown>;
 
+/** What `findPicture` takes. */
+export type FindPictureInput = {
+  /** What the picture shows */
+  q: string;
+  for?: "board" | "background" | "avatar";
+};
+
+/** What `nameTable` takes. */
+export type NameTableInput = {
+  label: string;
+};
+
 /** What `setBackground` takes. */
 export type SetBackgroundInput = {
   id: "none" | "wood" | "felt" | "slate" | "parchment" | "starry" | "tavern" | "custom";
   image?: string;
+  credit?: {
+    author?: string;
+    licence?: string;
+    licenceUrl?: string;
+    source?: string;
+  };
 };
 
 /** What `setSpotlight` takes. */
@@ -49,9 +67,16 @@ export type AddToBoardInput = {
   text?: string;
   color?: string;
   image?: string;
+  credit?: {
+    author?: string;
+    licence?: string;
+    licenceUrl?: string;
+    source?: string;
+  };
   hidden?: boolean;
   points?: number[];
   size?: number;
+  scene?: boolean;
 };
 
 /** What `changeBoardItem` takes. */
@@ -65,6 +90,11 @@ export type ChangeBoardItemInput = {
   color?: string;
   hidden?: boolean;
   live?: boolean;
+};
+
+/** What `showItem` takes. */
+export type ShowItemInput = {
+  id: string | null;
 };
 
 /** What `lockTable` takes. */
@@ -331,11 +361,15 @@ export type AddWebhookInput = {
     | "spotlight.changed"
     | "board.changed"
     | "person.changed"
-    | "scenes.changed"
     | "deck.changed"
     | "table.opened"
   )[];
   format?: "json" | "discord";
+};
+
+/** What `getScenePicture` takes. */
+export type GetScenePictureInput = {
+  board?: number;
 };
 
 /** What `saveScene` takes. */
@@ -343,6 +377,22 @@ export type SaveSceneInput = {
   background?: Record<string, unknown>;
   music?: Record<string, unknown>;
   look?: Record<string, unknown>;
+  note?: string;
+  board?: {
+    kind: "note" | "picture" | "token";
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    text?: string;
+    color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
+    image?: string;
+  }[];
+};
+
+/** What `moveScene` takes. */
+export type MoveSceneInput = {
+  position: number;
 };
 
 /** What `shareDeck` takes. */
@@ -369,6 +419,17 @@ export type DrawCardsInput = {
   };
 };
 
+/** What `saveGameset` takes. */
+export type SaveGamesetInput = {
+  id?: string;
+  name?: string;
+  kind?: "campaign" | "oneshot";
+  game?: string | null;
+  cover?: string | null;
+  finished?: boolean;
+  copy?: boolean;
+};
+
 /** The calls that need no table. */
 export class Account {
   /** Sends the requests. */
@@ -384,14 +445,34 @@ export class Account {
     return this.call("GET", `/me`) as Promise<T>;
   }
 
-  /** List my tables. The tables you own, and the tables you sat at lately. A token limited to one table sees only that table. A Read token is enough. */
+  /** List my tables. The tables you own, and the tables you sat at lately (lastUsedAt), each with your own label if you gave one. A token limited to one table sees only that table. A Read token is enough. */
   listTables<T = unknown>(): Promise<T> {
     return this.call("GET", `/me/tables`) as Promise<T>;
+  }
+
+  /** Find a picture. Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background) or an avatar (for=avatar) takes, its size, title and credit. A Read token is enough. */
+  findPicture<T = unknown>(input: FindPictureInput): Promise<T> {
+    return this.call("GET", `/pictures`, input) as Promise<T>;
+  }
+
+  /** List my table labels. Your own labels for tables, table -> label. Only you see them. A Read token is enough. */
+  listLabels<T = unknown>(): Promise<T> {
+    return this.call("GET", `/me/labels`) as Promise<T>;
+  }
+
+  /** Label a table. Gives a table your own label, like "Thursday group", up to 60 characters. An empty label removes it. A Read token is enough. */
+  nameTable<T = unknown>(table: string, input: NameTableInput): Promise<T> {
+    return this.call("PUT", `/me/labels/${encodeURIComponent(table)}`, input) as Promise<T>;
   }
 
   /** List the games. The games a table can be set to. No token needed. */
   listGames<T = unknown>(): Promise<T> {
     return this.call("GET", `/games`) as Promise<T>;
+  }
+
+  /** List fallback music. Long YouTube ambience and music tracks by mood, to use with set_music. No token needed. */
+  listMusic<T = unknown>(): Promise<T> {
+    return this.call("GET", `/music`) as Promise<T>;
   }
 }
 
@@ -413,7 +494,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}`) as Promise<T>;
   }
 
-  /** Set the background. The background everyone sees. A built-in one by id, or "custom" with an image: a data URL or an https link to a gif, webp, png, jpeg or avif, up to 3 MB. A Control token is needed. */
+  /** Set the background. The background everyone sees, behind the videos. Built-in ones by id: none (the plain dark default), wood (dark brown planks), felt (green card-table felt), slate (grey stone tiles), parchment (old stained brown parchment), starry (night sky, small stars on deep blue), tavern (dark wooden beams in warm firelight). Or "custom" with an image: "find: <the place, in English>" picks a fitting freely licensed picture and credits it, in one call; or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 3 MB, and optionally its credit (author, licence, licenceUrl, source page), shown in the app's Scene tab. A Control token is needed. */
   setBackground<T = unknown>(input: SetBackgroundInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/background`, input) as Promise<T>;
   }
@@ -423,12 +504,12 @@ export class Table {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/spotlight`, input) as Promise<T>;
   }
 
-  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, or a shared deck you shuffled, replaced or turned off. Works once, for your latest such action only. A Control token is needed. */
+  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, or the background and music before your last set_scene or apply_scene. Works once, for your latest such action only. A Control token is needed. */
   undo<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/undo`) as Promise<T>;
   }
 
-  /** Set the scene. Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order. A Control token is needed. */
+  /** Set the scene. Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order. undo brings back the background and music from before. A Control token is needed. */
   setScene<T = unknown>(input?: SetSceneInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/scene`, input) as Promise<T>;
   }
@@ -438,7 +519,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/initiative`) as Promise<T>;
   }
 
-  /** Add to the initiative order. Adds a name (a player, creature or NPC) and the nickname of the participant who plays it. A Control token is needed. */
+  /** Add to the initiative order. Adds a name (a player, creature or NPC) and who plays it: the participant's current character (`character` in get_table's people), else their nickname. A Control token is needed. */
   addToInitiative<T = unknown>(input: AddToInitiativeInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/initiative/entries`, input) as Promise<
       T
@@ -482,7 +563,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`) as Promise<T>;
   }
 
-  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: a data URL or an https link to a webp, jpeg or png, up to 1 MB) or a pen stroke (points). hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. A Control token is needed. */
+  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
   addToBoard<T = unknown>(input: AddToBoardInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
@@ -510,6 +591,11 @@ export class Table {
       "POST",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/front`,
     ) as Promise<T>;
+  }
+
+  /** Show an item to everyone. Shows one picture or note large, over the videos, on everyone's screen, as the app's Show everyone button does. Reveal a hidden item first. null closes it for everyone. A Control token is needed. */
+  showItem<T = unknown>(input: ShowItemInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/board/show`, input) as Promise<T>;
   }
 
   /** Clear my pen strokes. Removes the caller's own pen strokes. A Control token is needed. */
@@ -566,7 +652,7 @@ export class Table {
     return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/me`) as Promise<T>;
   }
 
-  /** Change my look. Changes only the fields given: avatar (a data URL up to 1 MB, null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters. A Control token is needed. */
+  /** Change my look. Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters. A Control token is needed. */
   setMyLook<T = unknown>(input?: SetMyLookInput): Promise<T> {
     return this.call("PATCH", `/tables/${encodeURIComponent(this.name)}/me/look`, input) as Promise<T>;
   }
@@ -628,12 +714,26 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** List saved scenes. The scenes saved at this table, by name, with the parts each one sets (background, music, look). A Read token is enough. */
+  /** List my saved scenes. Your saved scenes at this table in play order, with the parts each one sets and its note, and `current`: the one you applied last. Only you see them. A Read token is enough. */
   listScenes<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/scenes`) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, to set it later with apply_scene. Give the parts as in set_scene (background, music, look; no spotlight), or none to keep what is set now: the background, the music and your own look. Saving under a name that exists replaces that scene. Up to 30 scenes per table. A Control token is needed. */
+  /** Show the session plan. Shows your saved scenes at this table to you as cards in the chat, in play order: background, music, your note and the board items of each, the scene playing marked, with a Play button per scene and a Next scene button. Answers with the same plan as data. Use it when the GM asks to see the plan or the scenes. A Read token is enough. */
+  showSessionPlan<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/scenes/plan`) as Promise<T>;
+  }
+
+  /** Get a saved scene's picture. One picture of one of your saved scenes as a data URL: its background, or with board, the board item at that place (0 is first). The session plan view calls it; assistants do not need it. A Read token is enough. */
+  getScenePicture<T = unknown>(name: string, input?: GetScenePictureInput): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/picture`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene. Give the look only when the plan says the GM changes their look in that scene. No parts: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -642,7 +742,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Remove a saved scene. Removes a saved scene by name. undo brings it back. A Control token is needed. */
+  /** Remove a saved scene. Removes one of your saved scenes by name. undo brings it back. A Control token is needed. */
   removeScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "DELETE",
@@ -650,11 +750,25 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Apply a saved scene. Sets a saved scene by name (as set_scene does): its background and music for everyone, and its look (title, stats, avatar) as your own look, whoever saved it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there. Answers with the scene's note, for you. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/apply`,
+    ) as Promise<T>;
+  }
+
+  /** Play the next scene. Plays your saved scene after the one you played last (the first when none), as apply_scene does, and answers with its note. Refused after your last scene. A Control token is needed. */
+  nextScene<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/scenes/next`) as Promise<T>;
+  }
+
+  /** Move a saved scene. Puts one of your saved scenes at a place in your list (1 is first), to change the play order. A Control token is needed. */
+  moveScene<T = unknown>(name: string, input: MoveSceneInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/position`,
+      input,
     ) as Promise<T>;
   }
 
@@ -694,6 +808,61 @@ export class Table {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/decks/${encodeURIComponent(deck)}/shuffle`,
+    ) as Promise<T>;
+  }
+
+  /** List the gamesets. The table's gamesets (its campaigns and one-shots) with `open`, the id of the one being played. Each has a name (empty until named), kind (campaign or oneshot), game (its tag from list_games), finished and played (when last opened, or made if never opened). A Read token is enough. */
+  listGamesets<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/gamesets`) as Promise<T>;
+  }
+
+  /** Save a gameset. Without id: makes a new gameset (a campaign, or a one-shot with kind oneshot), not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on; cover: a small picture as a data URL (up to 100000 bytes), null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
+  saveGameset<T = unknown>(input?: SaveGamesetInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/gamesets`, input) as Promise<T>;
+  }
+
+  /** Open a gameset. Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back. A Control token is needed. */
+  openGameset<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/gamesets/${encodeURIComponent(id)}/open`,
+    ) as Promise<T>;
+  }
+
+  /** Remove a gameset. Removes a gameset that is not open, with everything in it. undo brings it back for a day. A Control token is needed. */
+  removeGameset<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/gamesets/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** List my characters. Your characters at this table in order, and `current`: the one on your tile. Only you see the list. A Read token is enough. */
+  listCharacters<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/characters`) as Promise<T>;
+  }
+
+  /** Save my character. Keeps what your tile shows now (title, subtitle, avatar, stats, statsPreset, sheet link) as a character under a name, which becomes your current one. Saving under a name that exists replaces it. Up to 12 characters each. A Control token is needed. */
+  saveCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/characters/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Remove a character. Removes one of your characters by name; your tile keeps what it shows. undo brings it back. A Control token is needed. */
+  removeCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/characters/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Switch character. Puts one of your characters on your tile by name: its title, subtitle, avatar, stats and sheet link replace those shown, and the changes made to the current character are kept in it first. A new name starts a blank character with that title. Filters, sizes and which parts show stay as they are. A Control token is needed. */
+  useCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/characters/${encodeURIComponent(name)}/use`,
     ) as Promise<T>;
   }
 }

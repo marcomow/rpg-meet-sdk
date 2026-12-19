@@ -45,10 +45,137 @@
       "get": {
         "operationId": "list_tables",
         "summary": "List my tables",
-        "description": "The tables you own, and the tables you sat at lately. A token limited to one table sees only that table.",
+        "description": "The tables you own, and the tables you sat at lately (lastUsedAt), each with your own label if you gave one. A token limited to one table sees only that table.",
         "tags": [
           "Account"
         ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pictures": {
+      "get": {
+        "operationId": "find_picture",
+        "summary": "Find a picture",
+        "description": "Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background) or an avatar (for=avatar) takes, its size, title and credit.",
+        "tags": [
+          "Pictures"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "What the picture shows"
+          },
+          {
+            "name": "for",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "board",
+                "background",
+                "avatar"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/me/labels": {
+      "get": {
+        "operationId": "list_labels",
+        "summary": "List my table labels",
+        "description": "Your own labels for tables, table -> label. Only you see them.",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/labels/{table}": {
+      "put": {
+        "operationId": "name_table",
+        "summary": "Label a table",
+        "description": "Gives a table your own label, like \"Thursday group\", up to 60 characters. An empty label removes it.",
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "JSON"
@@ -73,6 +200,32 @@
         "description": "The games a table can be set to. No token needed.",
         "tags": [
           "Games"
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/music": {
+      "get": {
+        "operationId": "list_music",
+        "summary": "List fallback music",
+        "description": "Long YouTube ambience and music tracks by mood, to use with set_music. No token needed.",
+        "tags": [
+          "Music"
         ],
         "responses": {
           "200": {
@@ -134,7 +287,7 @@
       "put": {
         "operationId": "set_background",
         "summary": "Set the background",
-        "description": "The background everyone sees. A built-in one by id, or \"custom\" with an image: a data URL or an https link to a gif, webp, png, jpeg or avif, up to 3 MB.",
+        "description": "The background everyone sees, behind the videos. Built-in ones by id: none (the plain dark default), wood (dark brown planks), felt (green card-table felt), slate (grey stone tiles), parchment (old stained brown parchment), starry (night sky, small stars on deep blue), tavern (dark wooden beams in warm firelight). Or \"custom\" with an image: \"find: <the place, in English>\" picks a fitting freely licensed picture and credits it, in one call; or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 3 MB, and optionally its credit (author, licence, licenceUrl, source page), shown in the app's Scene tab.",
         "tags": [
           "Table and scene"
         ],
@@ -173,6 +326,23 @@
                   },
                   "image": {
                     "type": "string"
+                  },
+                  "credit": {
+                    "type": "object",
+                    "properties": {
+                      "author": {
+                        "type": "string"
+                      },
+                      "licence": {
+                        "type": "string"
+                      },
+                      "licenceUrl": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -262,7 +432,7 @@
       "post": {
         "operationId": "undo",
         "summary": "Undo my last removal",
-        "description": "Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, or a shared deck you shuffled, replaced or turned off. Works once, for your latest such action only.",
+        "description": "Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, or the background and music before your last set_scene or apply_scene. Works once, for your latest such action only.",
         "tags": [
           "Undo"
         ],
@@ -300,7 +470,7 @@
       "put": {
         "operationId": "set_scene",
         "summary": "Set the scene",
-        "description": "Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order.",
+        "description": "Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order. undo brings back the background and music from before.",
         "tags": [
           "Table and scene"
         ],
@@ -416,7 +586,7 @@
       "post": {
         "operationId": "add_to_initiative",
         "summary": "Add to the initiative order",
-        "description": "Adds a name (a player, creature or NPC) and the nickname of the participant who plays it.",
+        "description": "Adds a name (a player, creature or NPC) and who plays it: the participant's current character (`character` in get_table's people), else their nickname.",
         "tags": [
           "Initiative"
         ],
@@ -758,7 +928,7 @@
       "post": {
         "operationId": "add_to_board",
         "summary": "Add to the board",
-        "description": "Adds a note (text), a token (a label of up to 3 letters), a picture (image: a data URL or an https link to a webp, jpeg or png, up to 1 MB) or a pen stroke (points). hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item.",
+        "description": "Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. scene: true makes it go away with the scene you are playing, when your next scene starts.",
         "tags": [
           "Board"
         ],
@@ -815,6 +985,23 @@
                   "image": {
                     "type": "string"
                   },
+                  "credit": {
+                    "type": "object",
+                    "properties": {
+                      "author": {
+                        "type": "string"
+                      },
+                      "licence": {
+                        "type": "string"
+                      },
+                      "licenceUrl": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "hidden": {
                     "type": "boolean"
                   },
@@ -826,6 +1013,9 @@
                   },
                   "size": {
                     "type": "number"
+                  },
+                  "scene": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1015,6 +1205,65 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/show": {
+      "put": {
+        "operationId": "show_item",
+        "summary": "Show an item to everyone",
+        "description": "Shows one picture or note large, over the videos, on everyone's screen, as the app's Show everyone button does. Reveal a hidden item first. null closes it for everyone.",
+        "tags": [
+          "Board"
+        ],
+        "x-action": "board.show",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The result, as JSON"
@@ -1468,7 +1717,7 @@
       "patch": {
         "operationId": "set_my_look",
         "summary": "Change my look",
-        "description": "Changes only the fields given: avatar (a data URL up to 1 MB, null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters.",
+        "description": "Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters.",
         "tags": [
           "My setup"
         ],
@@ -2564,7 +2813,7 @@
                   },
                   "events": {
                     "minItems": 1,
-                    "maxItems": 10,
+                    "maxItems": 9,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -2576,7 +2825,6 @@
                         "spotlight.changed",
                         "board.changed",
                         "person.changed",
-                        "scenes.changed",
                         "deck.changed",
                         "table.opened"
                       ]
@@ -2665,8 +2913,8 @@
     "/tables/{table}/scenes": {
       "get": {
         "operationId": "list_scenes",
-        "summary": "List saved scenes",
-        "description": "The scenes saved at this table, by name, with the parts each one sets (background, music, look).",
+        "summary": "List my saved scenes",
+        "description": "Your saved scenes at this table in play order, with the parts each one sets and its note, and `current`: the one you applied last. Only you see them.",
         "tags": [
           "Saved scenes"
         ],
@@ -2700,11 +2948,107 @@
         }
       }
     },
+    "/tables/{table}/scenes/plan": {
+      "get": {
+        "operationId": "show_session_plan",
+        "summary": "Show the session plan",
+        "description": "Shows your saved scenes at this table to you as cards in the chat, in play order: background, music, your note and the board items of each, the scene playing marked, with a Play button per scene and a Next scene button. Answers with the same plan as data. Use it when the GM asks to see the plan or the scenes.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.plan",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes/{name}/picture": {
+      "get": {
+        "operationId": "get_scene_picture",
+        "summary": "Get a saved scene's picture",
+        "description": "One picture of one of your saved scenes as a data URL: its background, or with board, the board item at that place (0 is first). The session plan view calls it; assistants do not need it.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.picture",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "board",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table}/scenes/{name}": {
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, to set it later with apply_scene. Give the parts as in set_scene (background, music, look; no spotlight), or none to keep what is set now: the background, the music and your own look. Saving under a name that exists replaces that scene. Up to 30 scenes per table.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene. Give the look only when the plan says the GM changes their look in that scene. No parts: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -2758,6 +3102,65 @@
                       "type": "string"
                     },
                     "additionalProperties": {}
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "board": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "note",
+                            "picture",
+                            "token"
+                          ]
+                        },
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "w": {
+                          "type": "number"
+                        },
+                        "h": {
+                          "type": "number"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string",
+                          "enum": [
+                            "#f5a623",
+                            "#6fb3ff",
+                            "#f3ecee",
+                            "#e5483d",
+                            "#8fd18f",
+                            "#c9a7ff",
+                            "#f6d365",
+                            "#f4b6c6"
+                          ]
+                        },
+                        "image": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "x",
+                        "y",
+                        "w",
+                        "h"
+                      ]
+                    }
                   }
                 }
               }
@@ -2783,7 +3186,7 @@
       "delete": {
         "operationId": "remove_scene",
         "summary": "Remove a saved scene",
-        "description": "Removes a saved scene by name. undo brings it back.",
+        "description": "Removes one of your saved scenes by name. undo brings it back.",
         "tags": [
           "Saved scenes"
         ],
@@ -2831,8 +3234,8 @@
     "/tables/{table}/scenes/{name}/apply": {
       "post": {
         "operationId": "apply_scene",
-        "summary": "Apply a saved scene",
-        "description": "Sets a saved scene by name (as set_scene does): its background and music for everyone, and its look (title, stats, avatar) as your own look, whoever saved it.",
+        "summary": "Play a saved scene",
+        "description": "Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there. Answers with the scene's note, for you. next_scene plays the one after it.",
         "tags": [
           "Saved scenes"
         ],
@@ -2859,6 +3262,112 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes/next": {
+      "post": {
+        "operationId": "next_scene",
+        "summary": "Play the next scene",
+        "description": "Plays your saved scene after the one you played last (the first when none), as apply_scene does, and answers with its note. Refused after your last scene.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.next",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/scenes/{name}/position": {
+      "put": {
+        "operationId": "move_scene",
+        "summary": "Move a saved scene",
+        "description": "Puts one of your saved scenes at a place in your list (1 is first), to change the play order.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.move",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "position"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The result, as JSON"
@@ -3159,6 +3668,406 @@
                 "BriscolaDeck",
                 "ItalianDeck"
               ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/gamesets": {
+      "get": {
+        "operationId": "list_gamesets",
+        "summary": "List the gamesets",
+        "description": "The table's gamesets (its campaigns and one-shots) with `open`, the id of the one being played. Each has a name (empty until named), kind (campaign or oneshot), game (its tag from list_games), finished and played (when last opened, or made if never opened).",
+        "tags": [
+          "Gamesets"
+        ],
+        "x-action": "gamesets.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "save_gameset",
+        "summary": "Save a gameset",
+        "description": "Without id: makes a new gameset (a campaign, or a one-shot with kind oneshot), not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on; cover: a small picture as a data URL (up to 100000 bytes), null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list.",
+        "tags": [
+          "Gamesets"
+        ],
+        "x-action": "gamesets.save",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{1,40}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "campaign",
+                      "oneshot"
+                    ]
+                  },
+                  "game": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{1,64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cover": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "finished": {
+                    "type": "boolean"
+                  },
+                  "copy": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/gamesets/{id}/open": {
+      "post": {
+        "operationId": "open_gameset",
+        "summary": "Open a gameset",
+        "description": "Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back.",
+        "tags": [
+          "Gamesets"
+        ],
+        "x-action": "gamesets.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/gamesets/{id}": {
+      "delete": {
+        "operationId": "remove_gameset",
+        "summary": "Remove a gameset",
+        "description": "Removes a gameset that is not open, with everything in it. undo brings it back for a day.",
+        "tags": [
+          "Gamesets"
+        ],
+        "x-action": "gamesets.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/characters": {
+      "get": {
+        "operationId": "list_characters",
+        "summary": "List my characters",
+        "description": "Your characters at this table in order, and `current`: the one on your tile. Only you see the list.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/characters/{name}": {
+      "put": {
+        "operationId": "save_character",
+        "summary": "Save my character",
+        "description": "Keeps what your tile shows now (title, subtitle, avatar, stats, statsPreset, sheet link) as a character under a name, which becomes your current one. Saving under a name that exists replaces it. Up to 12 characters each.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.save",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_character",
+        "summary": "Remove a character",
+        "description": "Removes one of your characters by name; your tile keeps what it shows. undo brings it back.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/characters/{name}/use": {
+      "post": {
+        "operationId": "use_character",
+        "summary": "Switch character",
+        "description": "Puts one of your characters on your tile by name: its title, subtitle, avatar, stats and sheet link replace those shown, and the changes made to the current character are kept in it first. A new name starts a blank character with that title. Filters, sizes and which parts show stay as they are.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.use",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
             }
           }
         ],
