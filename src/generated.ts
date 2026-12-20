@@ -130,6 +130,8 @@ export type SetMyLookInput = {
   }[];
   statsPreset?: string | null;
   sheet?: string | null;
+  sheetGame?: string | null;
+  sheetData?: (Record<string, string | number>) | null;
   "filter-blur"?: number;
   "filter-brightness"?: number;
   "filter-contrast"?: number;
@@ -465,7 +467,7 @@ export class Account {
     return this.call("PUT", `/me/labels/${encodeURIComponent(table)}`, input) as Promise<T>;
   }
 
-  /** List the games. The games a table can be set to. No token needed. */
+  /** List the games. The games a table can be set to, each with its character sheet template (null: genericSheet). No token needed. */
   listGames<T = unknown>(): Promise<T> {
     return this.call("GET", `/games`) as Promise<T>;
   }
@@ -652,7 +654,7 @@ export class Table {
     return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/me`) as Promise<T>;
   }
 
-  /** Change my look. Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters. A Control token is needed. */
+  /** Change my look. Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetData (the sheet's values by field id, the whole set each time; get_my_setup shows them) and the filter-* video filters. A Control token is needed. */
   setMyLook<T = unknown>(input?: SetMyLookInput): Promise<T> {
     return this.call("PATCH", `/tables/${encodeURIComponent(this.name)}/me/look`, input) as Promise<T>;
   }

@@ -197,7 +197,7 @@
       "get": {
         "operationId": "list_games",
         "summary": "List the games",
-        "description": "The games a table can be set to. No token needed.",
+        "description": "The games a table can be set to, each with its character sheet template (null: genericSheet). No token needed.",
         "tags": [
           "Games"
         ],
@@ -1717,7 +1717,7 @@
       "patch": {
         "operationId": "set_my_look",
         "summary": "Change my look",
-        "description": "Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it) and the filter-* video filters.",
+        "description": "Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetData (the sheet's values by field id, the whole set each time; get_my_setup shows them) and the filter-* video filters.",
         "tags": [
           "My setup"
         ],
@@ -1816,6 +1816,42 @@
                     "type": [
                       "string",
                       "null"
+                    ]
+                  },
+                  "sheetGame": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{0,64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sheetData": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9-]{1,40}$"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "filter-blur": {
