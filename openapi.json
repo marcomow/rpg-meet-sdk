@@ -2208,7 +2208,7 @@
       "post": {
         "operationId": "roll",
         "summary": "Roll dice",
-        "description": "Rolls at the table: everyone sees it, or only you with hidden. Either a formula such as \"2d6+3\", or dice: die is a class of the app (PolyDie for plain numbered dice, or a game's die), name its name in the game (\"d20\", \"ability\"), sides its number of faces, count how many. The server draws each face as an index from 0 to sides-1. Plain numbered dice (PolyDie, GeneratedDie, CustomDie) and formulas also get values and a total; game dice get face indexes only, which the app reads with the game's rules.",
+        "description": "Rolls at the table: everyone sees it, or only you with hidden. Either a formula such as \"2d6+3\", or dice: die is a class of the app (PolyDie for plain numbered dice, or a game's die), name its name in the game (\"d20\", \"ability\"), sides its number of faces, count how many. The server draws each face as an index from 0 to sides-1. Plain numbered dice (PolyDie, GeneratedDie, CustomDie) and formulas also get values and a total; game dice get face indexes only, which the app reads with the game's rules. explode: every top face rolls again, listed as an extra \"<name> ace\" die (Savage Worlds aces).",
         "tags": [
           "Rolls"
         ],
@@ -2258,6 +2258,13 @@
                         "enum": [
                           "ascending",
                           "descending"
+                        ]
+                      },
+                      "total": {
+                        "type": "string",
+                        "enum": [
+                          "sum",
+                          "highest"
                         ]
                       }
                     },
@@ -2400,6 +2407,9 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 100
+                        },
+                        "explode": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -2537,6 +2547,13 @@
                         "enum": [
                           "ascending",
                           "descending"
+                        ]
+                      },
+                      "total": {
+                        "type": "string",
+                        "enum": [
+                          "sum",
+                          "highest"
                         ]
                       }
                     },

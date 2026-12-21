@@ -179,6 +179,7 @@ export type RollInput = {
     consolidation?: "name" | "size";
     sum?: boolean;
     sorting?: "ascending" | "descending";
+    total?: "sum" | "highest";
   };
   modifier?: number;
   dice?: {
@@ -251,6 +252,7 @@ export type RollInput = {
     modifier?: number;
     sides: number;
     count: number;
+    explode?: boolean;
   }[];
   formula?: string;
 };
@@ -268,6 +270,7 @@ export type ReportRollInput = {
     consolidation?: "name" | "size";
     sum?: boolean;
     sorting?: "ascending" | "descending";
+    total?: "sum" | "highest";
   };
   modifier?: number;
   dice?: {
@@ -683,7 +686,7 @@ export class Table {
     return this.call("PATCH", `/tables/${encodeURIComponent(this.name)}/me/nickname`, input) as Promise<T>;
   }
 
-  /** Roll dice. Rolls at the table: everyone sees it, or only you with hidden. Either a formula such as "2d6+3", or dice: die is a class of the app (PolyDie for plain numbered dice, or a game's die), name its name in the game ("d20", "ability"), sides its number of faces, count how many. The server draws each face as an index from 0 to sides-1. Plain numbered dice (PolyDie, GeneratedDie, CustomDie) and formulas also get values and a total; game dice get face indexes only, which the app reads with the game's rules. A Control token is needed. */
+  /** Roll dice. Rolls at the table: everyone sees it, or only you with hidden. Either a formula such as "2d6+3", or dice: die is a class of the app (PolyDie for plain numbered dice, or a game's die), name its name in the game ("d20", "ability"), sides its number of faces, count how many. The server draws each face as an index from 0 to sides-1. Plain numbered dice (PolyDie, GeneratedDie, CustomDie) and formulas also get values and a total; game dice get face indexes only, which the app reads with the game's rules. explode: every top face rolls again, listed as an extra "<name> ace" die (Savage Worlds aces). A Control token is needed. */
   roll<T = unknown>(input?: RollInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/rolls`, input) as Promise<T>;
   }
