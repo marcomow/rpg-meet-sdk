@@ -1519,7 +1519,7 @@
       "get": {
         "operationId": "get_music",
         "summary": "Get the shared music",
-        "description": "What plays for everyone (YouTube or Spotify), whether it plays, the position in seconds now, and who changed it last. media is null when nothing is shared.",
+        "description": "What plays for everyone (YouTube, Spotify, or a Tabletop Audio playlist that each person opens on tabletopaudio.com), whether it plays, the position in seconds now, and who changed it last. media is null when nothing is shared.",
         "tags": [
           "Music"
         ],
@@ -1555,7 +1555,7 @@
       "put": {
         "operationId": "set_music",
         "summary": "Set the shared music",
-        "description": "Shares a YouTube or Spotify link (url) or a media ref with everyone, plays or pauses it (playing) or moves it to a position in seconds. Without url or media, it changes what plays now. media null stops it.",
+        "description": "Shares a YouTube or Spotify link (url) or a media ref with everyone, plays or pauses it (playing) or moves it to a position in seconds. Without url or media, it changes what plays now. media null stops it. A Tabletop Audio playlist link (made with the link button of the player on tabletopaudio.com) is shared as a link: Tabletop Audio does not allow playing inside other apps, so everyone opens it on its site and play/pause does not apply.",
         "tags": [
           "Music"
         ],
@@ -1592,7 +1592,8 @@
                             "type": "string",
                             "enum": [
                               "youtube",
-                              "spotify"
+                              "spotify",
+                              "tabletopaudio"
                             ]
                           },
                           "id": {
@@ -1841,7 +1842,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "maxLength": 2000
+                              "maxLength": 8000
                             },
                             {
                               "type": "number"
@@ -2264,8 +2265,78 @@
                         "type": "string",
                         "enum": [
                           "sum",
-                          "highest"
+                          "highest",
+                          "lowest"
                         ]
+                      },
+                      "keep": {
+                        "type": "object",
+                        "properties": {
+                          "n": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "of": {
+                            "type": "string",
+                            "enum": [
+                              "highest",
+                              "lowest"
+                            ]
+                          },
+                          "only": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                          }
+                        },
+                        "required": [
+                          "n",
+                          "of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "read": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                          },
+                          "n": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "additionalProperties": {
+                              "type": "number",
+                              "minimum": -9999,
+                              "maximum": 9999
+                            }
+                          },
+                          "s": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false
@@ -2553,8 +2624,78 @@
                         "type": "string",
                         "enum": [
                           "sum",
-                          "highest"
+                          "highest",
+                          "lowest"
                         ]
+                      },
+                      "keep": {
+                        "type": "object",
+                        "properties": {
+                          "n": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "of": {
+                            "type": "string",
+                            "enum": [
+                              "highest",
+                              "lowest"
+                            ]
+                          },
+                          "only": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                          }
+                        },
+                        "required": [
+                          "n",
+                          "of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "read": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                          },
+                          "n": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "additionalProperties": {
+                              "type": "number",
+                              "minimum": -9999,
+                              "maximum": 9999
+                            }
+                          },
+                          "s": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "maxLength": 64,
+                              "pattern": "^[\\p{L}\\p{N} _+-]*$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false

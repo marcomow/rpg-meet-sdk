@@ -106,7 +106,7 @@ export type LockTableInput = {
 export type SetMusicInput = {
   url?: string;
   media?: {
-    provider: "youtube" | "spotify";
+    provider: "youtube" | "spotify" | "tabletopaudio";
     id: string;
   } | null;
   playing?: boolean;
@@ -179,7 +179,17 @@ export type RollInput = {
     consolidation?: "name" | "size";
     sum?: boolean;
     sorting?: "ascending" | "descending";
-    total?: "sum" | "highest";
+    total?: "sum" | "highest" | "lowest";
+    keep?: {
+      n: number;
+      of: "highest" | "lowest";
+      only?: string;
+    };
+    read?: {
+      kind: string;
+      n?: Record<string, number>;
+      s?: Record<string, string>;
+    };
   };
   modifier?: number;
   dice?: {
@@ -270,7 +280,17 @@ export type ReportRollInput = {
     consolidation?: "name" | "size";
     sum?: boolean;
     sorting?: "ascending" | "descending";
-    total?: "sum" | "highest";
+    total?: "sum" | "highest" | "lowest";
+    keep?: {
+      n: number;
+      of: "highest" | "lowest";
+      only?: string;
+    };
+    read?: {
+      kind: string;
+      n?: Record<string, number>;
+      s?: Record<string, string>;
+    };
   };
   modifier?: number;
   dice?: {
@@ -637,12 +657,12 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Get the shared music. What plays for everyone (YouTube or Spotify), whether it plays, the position in seconds now, and who changed it last. media is null when nothing is shared. A Read token is enough. */
+  /** Get the shared music. What plays for everyone (YouTube, Spotify, or a Tabletop Audio playlist that each person opens on tabletopaudio.com), whether it plays, the position in seconds now, and who changed it last. media is null when nothing is shared. A Read token is enough. */
   getMusic<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/music`) as Promise<T>;
   }
 
-  /** Set the shared music. Shares a YouTube or Spotify link (url) or a media ref with everyone, plays or pauses it (playing) or moves it to a position in seconds. Without url or media, it changes what plays now. media null stops it. A Control token is needed. */
+  /** Set the shared music. Shares a YouTube or Spotify link (url) or a media ref with everyone, plays or pauses it (playing) or moves it to a position in seconds. Without url or media, it changes what plays now. media null stops it. A Tabletop Audio playlist link (made with the link button of the player on tabletopaudio.com) is shared as a link: Tabletop Audio does not allow playing inside other apps, so everyone opens it on its site and play/pause does not apply. A Control token is needed. */
   setMusic<T = unknown>(input?: SetMusicInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/music`, input) as Promise<T>;
   }
