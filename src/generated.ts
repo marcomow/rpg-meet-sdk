@@ -7,7 +7,7 @@ export type Call = (method: string, path: string, input?: unknown) => Promise<un
 export type FindPictureInput = {
   /** What the picture shows */
   q: string;
-  for?: "board" | "background" | "avatar";
+  for?: "board" | "background" | "avatar" | "cover";
 };
 
 /** What `nameTable` takes. */
@@ -412,7 +412,16 @@ export type SaveSceneInput = {
     text?: string;
     color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
     image?: string;
+    hidden?: boolean;
   }[];
+  now?: ("background" | "music" | "look" | "board")[];
+};
+
+/** What `changeScene` takes. */
+export type ChangeSceneInput = {
+  newName?: string;
+  note?: string;
+  now?: ("background" | "music" | "look" | "board")[];
 };
 
 /** What `moveScene` takes. */
@@ -448,7 +457,6 @@ export type DrawCardsInput = {
 export type SaveGamesetInput = {
   id?: string;
   name?: string;
-  kind?: "campaign" | "oneshot";
   game?: string | null;
   cover?: string | null;
   finished?: boolean;
@@ -475,7 +483,7 @@ export class Account {
     return this.call("GET", `/me/tables`) as Promise<T>;
   }
 
-  /** Find a picture. Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background) or an avatar (for=avatar) takes, its size, title and credit. A Read token is enough. */
+  /** Find a picture. Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size, title and credit. A Read token is enough. */
   findPicture<T = unknown>(input: FindPictureInput): Promise<T> {
     return this.call("GET", `/pictures`, input) as Promise<T>;
   }
@@ -758,10 +766,19 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene. Give the look only when the plan says the GM changes their look in that scene. No parts: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false. Give the look only when the plan says the GM changes their look in that scene. now: any of background, music, look and board, taken as they are on the table now (of the board: up to 20 items, those you hid still hidden, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
+      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, look and board, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
+    return this.call(
+      "PATCH",
       `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}`,
       input,
     ) as Promise<T>;
@@ -775,7 +792,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there. Answers with the scene's note, for you. next_scene plays the one after it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them). Answers with the scene's note, for you, and the ids of its board items in their saved order. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
@@ -836,17 +853,17 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** List the gamesets. The table's gamesets (its campaigns and one-shots) with `open`, the id of the one being played. Each has a name (empty until named), kind (campaign or oneshot), game (its tag from list_games), finished and played (when last opened, or made if never opened). A Read token is enough. */
+  /** List the gamesets. The table's gamesets (one per campaign) with `open`, the id of the one being played. Each has a name (empty until named), game (its tag from list_games), finished and played (when last opened, or made if never opened). A Read token is enough. */
   listGamesets<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/gamesets`) as Promise<T>;
   }
 
-  /** Save a gameset. Without id: makes a new gameset (a campaign, or a one-shot with kind oneshot), not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on; cover: a small picture as a data URL (up to 100000 bytes), null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
+  /** Save a gameset. Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
   saveGameset<T = unknown>(input?: SaveGamesetInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/gamesets`, input) as Promise<T>;
   }
 
-  /** Open a gameset. Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back. A Control token is needed. */
+  /** Open a gameset. Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, everyone's Play tab goes to its game (if it has one), and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back. A Control token is needed. */
   openGameset<T = unknown>(id: string): Promise<T> {
     return this.call(
       "POST",
@@ -854,7 +871,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Remove a gameset. Removes a gameset that is not open, with everything in it. undo brings it back for a day. A Control token is needed. */
+  /** Remove a gameset. Removes a gameset with everything in it. Removing the open one moves the whole table to the next gameset in the list, or to a new empty one. undo brings it back for a day. A Control token is needed. */
   removeGameset<T = unknown>(id: string): Promise<T> {
     return this.call(
       "DELETE",

@@ -70,7 +70,7 @@
       "get": {
         "operationId": "find_picture",
         "summary": "Find a picture",
-        "description": "Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background) or an avatar (for=avatar) takes, its size, title and credit.",
+        "description": "Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size, title and credit.",
         "tags": [
           "Pictures"
         ],
@@ -107,7 +107,8 @@
               "enum": [
                 "board",
                 "background",
-                "avatar"
+                "avatar",
+                "cover"
               ]
             }
           }
@@ -3242,7 +3243,7 @@
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene. Give the look only when the plan says the GM changes their look in that scene. No parts: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false. Give the look only when the plan says the GM changes their look in that scene. now: any of background, music, look and board, taken as they are on the table now (of the board: up to 20 items, those you hid still hidden, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -3345,6 +3346,9 @@
                         },
                         "image": {
                           "type": "string"
+                        },
+                        "hidden": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -3353,6 +3357,99 @@
                         "y",
                         "w",
                         "h"
+                      ]
+                    }
+                  },
+                  "now": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "background",
+                        "music",
+                        "look",
+                        "board"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "change_scene",
+        "summary": "Change a saved scene",
+        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, look and board, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
+        "tags": [
+          "Saved scenes"
+        ],
+        "x-action": "scenes.change",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "now": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "background",
+                        "music",
+                        "look",
+                        "board"
                       ]
                     }
                   }
@@ -3429,7 +3526,7 @@
       "post": {
         "operationId": "apply_scene",
         "summary": "Play a saved scene",
-        "description": "Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there. Answers with the scene's note, for you. next_scene plays the one after it.",
+        "description": "Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them). Answers with the scene's note, for you, and the ids of its board items in their saved order. next_scene plays the one after it.",
         "tags": [
           "Saved scenes"
         ],
@@ -3886,7 +3983,7 @@
       "get": {
         "operationId": "list_gamesets",
         "summary": "List the gamesets",
-        "description": "The table's gamesets (its campaigns and one-shots) with `open`, the id of the one being played. Each has a name (empty until named), kind (campaign or oneshot), game (its tag from list_games), finished and played (when last opened, or made if never opened).",
+        "description": "The table's gamesets (one per campaign) with `open`, the id of the one being played. Each has a name (empty until named), game (its tag from list_games), finished and played (when last opened, or made if never opened).",
         "tags": [
           "Gamesets"
         ],
@@ -3922,7 +4019,7 @@
       "put": {
         "operationId": "save_gameset",
         "summary": "Save a gameset",
-        "description": "Without id: makes a new gameset (a campaign, or a one-shot with kind oneshot), not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on; cover: a small picture as a data URL (up to 100000 bytes), null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list.",
+        "description": "Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list.",
         "tags": [
           "Gamesets"
         ],
@@ -3953,13 +4050,6 @@
                   "name": {
                     "type": "string",
                     "maxLength": 60
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "campaign",
-                      "oneshot"
-                    ]
                   },
                   "game": {
                     "anyOf": [
@@ -4010,7 +4100,7 @@
       "post": {
         "operationId": "open_gameset",
         "summary": "Open a gameset",
-        "description": "Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back.",
+        "description": "Switches the whole table to another gameset, for everyone: its board, saved scenes, rolls, decks, initiative, background and music come back as they were left, everyone's Play tab goes to its game (if it has one), and each person gets their look, voice and characters from it. What was open waits as it is. undo switches back.",
         "tags": [
           "Gamesets"
         ],
@@ -4057,7 +4147,7 @@
       "delete": {
         "operationId": "remove_gameset",
         "summary": "Remove a gameset",
-        "description": "Removes a gameset that is not open, with everything in it. undo brings it back for a day.",
+        "description": "Removes a gameset with everything in it. Removing the open one moves the whole table to the next gameset in the list, or to a new empty one. undo brings it back for a day.",
         "tags": [
           "Gamesets"
         ],
