@@ -32,10 +32,31 @@ export type SetSpotlightInput = {
   peerId: string | null;
 };
 
+/** What `setSeat` takes. */
+export type SetSeatInput = {
+  peerId?: string;
+  group?: (string | "auto") | null;
+  sound?: boolean;
+  screen?: boolean;
+};
+
+/** What `showOnTv` takes. */
+export type ShowOnTvInput = {
+  code?: string;
+  music?: boolean;
+};
+
+/** What `changeTv` takes. */
+export type ChangeTvInput = {
+  music?: boolean;
+  people?: boolean;
+};
+
 /** What `setScene` takes. */
 export type SetSceneInput = {
   background?: Record<string, unknown>;
   music?: Record<string, unknown>;
+  ambience?: string[];
   spotlight?: Record<string, unknown>;
   look?: Record<string, unknown>;
 };
@@ -56,10 +77,51 @@ export type NextTurnInput = {
   from?: string | null;
 };
 
+/** What `addTracker` takes. */
+export type AddTrackerInput = {
+  kind: "clock" | "tokens" | "timer";
+  name: string;
+  size?: number;
+  value?: number;
+  run?: boolean;
+};
+
+/** What `changeTracker` takes. */
+export type ChangeTrackerInput = {
+  by?: number;
+  value?: number;
+  name?: string;
+};
+
+/** What `runTimer` takes. */
+export type RunTimerInput = {
+  on: boolean;
+};
+
+/** What `setNextSession` takes. */
+export type SetNextSessionInput = {
+  times: number[];
+  minutes: number;
+  weekly?: boolean;
+  /** IANA zone of the times, e.g. "Europe/Riga"; keeps a weekly session at the same hour across clock changes */
+  timeZone: string;
+};
+
+/** What `answerSessionPoll` takes. */
+export type AnswerSessionPollInput = {
+  times: number[];
+};
+
+/** What `pickSessionTime` takes. */
+export type PickSessionTimeInput = {
+  /** Start, in epoch milliseconds */
+  at: number;
+};
+
 /** What `addToBoard` takes. */
 export type AddToBoardInput = {
   id?: string;
-  kind: "picture" | "note" | "token" | "stroke";
+  kind: "picture" | "note" | "token" | "stroke" | "tower" | "candles";
   x: number;
   y: number;
   w: number;
@@ -74,9 +136,12 @@ export type AddToBoardInput = {
     source?: string;
   };
   hidden?: boolean;
+  to?: string;
   points?: number[];
   size?: number;
   scene?: boolean;
+  candles?: string;
+  tower?: Record<string, unknown>;
 };
 
 /** What `changeBoardItem` takes. */
@@ -89,6 +154,7 @@ export type ChangeBoardItemInput = {
   text?: string;
   color?: string;
   hidden?: boolean;
+  to?: string | null;
   live?: boolean;
 };
 
@@ -111,6 +177,25 @@ export type SetMusicInput = {
   } | null;
   playing?: boolean;
   position?: number;
+};
+
+/** What `setAmbience` takes. */
+export type SetAmbienceInput = {
+  ambience?: string[];
+  start?: string;
+  stop?: string;
+};
+
+/** What `playSound` takes. */
+export type PlaySoundInput = {
+  id: string;
+};
+
+/** What `addSound` takes. */
+export type AddSoundInput = {
+  kind: "ambience" | "effect";
+  name: string;
+  audio: string;
 };
 
 /** What `setMyLook` takes. */
@@ -230,6 +315,9 @@ export type RollInput = {
       | "JokerDeck"
       | "CustomDeck"
       | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck"
       | "GeneratedDie"
       | "OGL5eDie"
       | "SavageWorldsDie"
@@ -247,7 +335,12 @@ export type RollInput = {
       | "OneRingFeatDie"
       | "OneRingSuccessDie"
       | "DaggerheartDie"
-      | "MutantChroniclesDie";
+      | "DrawSteelDie"
+      | "MutantChroniclesDie"
+      | "FabulaUltimaDie"
+      | "CosmereDie"
+      | "DiceChainDie"
+      | "TwoD20Die";
     name: string;
     attrs?: {
       "die-size"?: string;
@@ -258,6 +351,7 @@ export type RollInput = {
       name?: string;
       color?: string;
       flavor?: string;
+      finish?: string;
     };
     modifier?: number;
     sides: number;
@@ -293,6 +387,7 @@ export type ReportRollInput = {
     };
   };
   modifier?: number;
+  label?: string;
   dice?: {
     die:
       | "AchtungCthulhuChallengeDie"
@@ -331,6 +426,9 @@ export type ReportRollInput = {
       | "JokerDeck"
       | "CustomDeck"
       | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck"
       | "GeneratedDie"
       | "OGL5eDie"
       | "SavageWorldsDie"
@@ -348,7 +446,12 @@ export type ReportRollInput = {
       | "OneRingFeatDie"
       | "OneRingSuccessDie"
       | "DaggerheartDie"
-      | "MutantChroniclesDie";
+      | "DrawSteelDie"
+      | "MutantChroniclesDie"
+      | "FabulaUltimaDie"
+      | "CosmereDie"
+      | "DiceChainDie"
+      | "TwoD20Die";
     name: string;
     attrs?: {
       "die-size"?: string;
@@ -359,6 +462,7 @@ export type ReportRollInput = {
       name?: string;
       color?: string;
       flavor?: string;
+      finish?: string;
     };
     modifier?: number;
     values: string[];
@@ -401,6 +505,7 @@ export type GetScenePictureInput = {
 export type SaveSceneInput = {
   background?: Record<string, unknown>;
   music?: Record<string, unknown>;
+  ambience?: string[];
   look?: Record<string, unknown>;
   note?: string;
   board?: {
@@ -413,15 +518,27 @@ export type SaveSceneInput = {
     color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
     image?: string;
     hidden?: boolean;
+    to?: string;
   }[];
-  now?: ("background" | "music" | "look" | "board")[];
+  trackers?: {
+    kind: "clock" | "tokens" | "timer";
+    name: string;
+    size?: number;
+    value?: number;
+    run?: boolean;
+  }[];
+  initiative?: {
+    name: string;
+    owner: string;
+  }[];
+  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative")[];
 };
 
 /** What `changeScene` takes. */
 export type ChangeSceneInput = {
   newName?: string;
   note?: string;
-  now?: ("background" | "music" | "look" | "board")[];
+  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative")[];
 };
 
 /** What `moveScene` takes. */
@@ -440,6 +557,23 @@ export type DrawCardsInput = {
   count?: number;
   ref?: string;
   hidden?: boolean;
+  hand?: boolean;
+  group?: {
+    consolidation?: "name" | "size";
+    sum?: boolean;
+    sorting?: "ascending" | "descending";
+    total?: "sum" | "highest" | "lowest";
+    keep?: {
+      n: number;
+      of: "highest" | "lowest";
+      only?: string;
+    };
+    read?: {
+      kind: string;
+      n?: Record<string, number>;
+      s?: Record<string, string>;
+    };
+  };
   name?: string;
   attrs?: {
     "die-size"?: string;
@@ -450,7 +584,58 @@ export type DrawCardsInput = {
     name?: string;
     color?: string;
     flavor?: string;
+    finish?: string;
   };
+};
+
+/** What `playCard` takes. */
+export type PlayCardInput = {
+  card: string;
+  down?: boolean;
+  board?: boolean;
+  name?: string;
+  attrs?: {
+    "die-size"?: string;
+    "display-name"?: string;
+    "has-sum"?: string;
+    "takes-modifier"?: string;
+    mod?: string;
+    name?: string;
+    color?: string;
+    flavor?: string;
+    finish?: string;
+  };
+};
+
+/** What `discardCard` takes. */
+export type DiscardCardInput = {
+  card: string;
+};
+
+/** What `pullBlock` takes. */
+export type PullBlockInput = {
+  id?: string;
+  level: number;
+  place: number;
+  start?: boolean;
+  held?: boolean;
+};
+
+/** What `rebuildTower` takes. */
+export type RebuildTowerInput = {
+  id?: string;
+};
+
+/** What `putOutCandle` takes. */
+export type PutOutCandleInput = {
+  id?: string;
+  at?: number;
+};
+
+/** What `lightCandles` takes. */
+export type LightCandlesInput = {
+  id?: string;
+  count?: number;
 };
 
 /** What `saveGameset` takes. */
@@ -461,6 +646,18 @@ export type SaveGamesetInput = {
   cover?: string | null;
   finished?: boolean;
   copy?: boolean;
+};
+
+/** What `addLineOrVeil` takes. */
+export type AddLineOrVeilInput = {
+  kind: "line" | "veil";
+  text: string;
+};
+
+/** What `sendStarAndWish` takes. */
+export type SendStarAndWishInput = {
+  star?: string;
+  wish?: string;
 };
 
 /** The calls that need no table. */
@@ -498,7 +695,7 @@ export class Account {
     return this.call("PUT", `/me/labels/${encodeURIComponent(table)}`, input) as Promise<T>;
   }
 
-  /** List the games. The games a table can be set to, each with its character sheet template (null: genericSheet). No token needed. */
+  /** List the games. The games a table can be set to, each with a subtitle (its edition, dice or what it is compatible with) and its character sheet template (null: genericSheet). No token needed. */
   listGames<T = unknown>(): Promise<T> {
     return this.call("GET", `/games`) as Promise<T>;
   }
@@ -537,12 +734,39 @@ export class Table {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/spotlight`, input) as Promise<T>;
   }
 
-  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, or the background and music before your last set_scene or apply_scene. Works once, for your latest such action only. A Control token is needed. */
+  /** Set how a device sits. For groups in one real room (same room mode): `group` is the code the devices of one room share, "auto" joins the only group or starts one, null is online. One device per group plays the music, sounds and voices: `sound` true moves it here. `screen` true makes this the shared screen (TV, laptop) with the scene and the latest rolls, without anyone's private things. Your own device by default (you must be at the table); for another person's `peerId` (get_table lists people with their `seat`) only `sound: true`. A Control token is needed. */
+  setSeat<T = unknown>(input?: SetSeatInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/seat`, input) as Promise<T>;
+  }
+
+  /** Show the table on a TV. Makes a `link` that shows this table on a TV or any other screen, without signing in: background, board, turn order, everyone's rolls and the video of people online, and it plays the music and sounds. Nobody's private things are on it. Open the link on that screen. Or pass the `code` that a screen on rpgmeet.app/tv shows, and it opens the table by itself. It works for 24 hours; a new one takes the place of the user's last one. Anyone with the link can watch the table, so give it only to the user. A Control token is needed. */
+  showOnTv<T = unknown>(input?: ShowOnTvInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/tv`, input) as Promise<T>;
+  }
+
+  /** Change what a TV plays. For a TV that shows the table (get_table lists them as `tvs`): `music` true plays the music and sounds there and not on the devices in its room, `people` true shows the video of people online. Only the user's own TV. A Control token is needed. */
+  changeTv<T = unknown>(id: string, input?: ChangeTvInput): Promise<T> {
+    return this.call(
+      "PATCH",
+      `/tables/${encodeURIComponent(this.name)}/tv/${encodeURIComponent(id)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Take the table off a TV. Ends showing the table on a TV; its link stops working. The user's own TV, or any TV at a table they own. A Control token is needed. */
+  stopTv<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/tv/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, or the background, music and ambience before your last set_scene or apply_scene. Works once, for your latest such action only. A Control token is needed. */
   undo<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/undo`) as Promise<T>;
   }
 
-  /** Set the scene. Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order. undo brings back the background and music from before. A Control token is needed. */
+  /** Set the scene. Several changes in one call, for a new scene: background (as in set_background), music (as in set_music), ambience (the loops that play, a list as in set_ambience; [] stops them), spotlight (as in set_spotlight) and look, your own title, stats and avatar (as in set_my_look). Each part given is checked first; then they are applied in that order. undo brings back the background, music and ambience from before. A Control token is needed. */
   setScene<T = unknown>(input?: SetSceneInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/scene`, input) as Promise<T>;
   }
@@ -591,17 +815,82 @@ export class Table {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/initiative/clear`) as Promise<T>;
   }
 
-  /** List the board. Everything on the board you can see, bottom to top: hidden items only if you put them there. A Read token is enough. */
+  /** Get the trackers. The clocks, token counts and timers everyone at the table sees. A running timer has `endsAt` (ms); `now` is the table's clock. A Read token is enough. */
+  getTrackers<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/trackers`) as Promise<T>;
+  }
+
+  /** Add a tracker. Adds a tracker everyone sees. kind `clock`: a progress clock of `size` segments (4, 6, 8 or 12; 6 if left out), empty. kind `tokens`: a shared count such as Fear, bennies or fate points, starting at `value`. kind `timer`: a countdown of `size` seconds; `run` starts it at once. A Control token is needed. */
+  addTracker<T = unknown>(input: AddTrackerInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/trackers`, input) as Promise<T>;
+  }
+
+  /** Change a tracker. `by` fills or empties clock segments, adds or takes tokens, or adds seconds to a timer; `value` sets it outright (0 resets a clock). `name` renames it. A Control token is needed. */
+  changeTracker<T = unknown>(id: string, input?: ChangeTrackerInput): Promise<T> {
+    return this.call(
+      "PATCH",
+      `/tables/${encodeURIComponent(this.name)}/trackers/${encodeURIComponent(id)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Remove a tracker. Removes one tracker by its id. A Control token is needed. */
+  removeTracker<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/trackers/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** Start or pause a timer. `on` true starts the countdown for everyone, false pauses it. A Control token is needed. */
+  runTimer<T = unknown>(id: string, input: RunTimerInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/trackers/${encodeURIComponent(id)}/run`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Get the next session. The next session, or the poll for it: the times on offer, who can make each, who answered, the length in minutes and whether it repeats weekly. Null when nothing is planned. A Read token is enough. */
+  getNextSession<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/next-session`) as Promise<T>;
+  }
+
+  /** Set the next session. One time sets the next session. Two to five times ask everyone at the table which they can make (a poll). Replaces what was planned. A Control token is needed. */
+  setNextSession<T = unknown>(input: SetNextSessionInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/next-session`, input) as Promise<T>;
+  }
+
+  /** Cancel the next session. Removes the next session or the poll for it. A Control token is needed. */
+  clearNextSession<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/next-session`) as Promise<T>;
+  }
+
+  /** Answer the session poll. Says which of the offered times you can make. Replaces your earlier answer; an empty list means none. A Control token is needed. */
+  answerSessionPoll<T = unknown>(input: AnswerSessionPollInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/next-session/answer`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Pick the session time. Ends the poll: one of its times becomes the next session. A Control token is needed. */
+  pickSessionTime<T = unknown>(input: PickSessionTimeInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/next-session/pick`, input) as Promise<
+      T
+    >;
+  }
+
+  /** List the board. Everything on the board you can see, bottom to top: hidden items only if you put them there or they were handed to you (`to`). A Read token is enough. */
   getBoard<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`) as Promise<T>;
   }
 
-  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
+  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
   addToBoard<T = unknown>(input: AddToBoardInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
 
-  /** Change a board item. Moves, resizes or edits one item. hidden: false reveals your hidden item to everyone, true hides your item again. `live` shows a drag to the others without saving it. A Control token is needed. */
+  /** Change a board item. Moves, resizes or edits one item. hidden: false reveals your hidden item to everyone, true hides your item again. to (a nickname or peerId of someone at the table now) hands your item to that player alone, as a private handout; null takes it back to only you. `live` shows a drag to the others without saving it. A Control token is needed. */
   changeBoardItem<T = unknown>(id: string, input?: ChangeBoardItemInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -675,6 +964,42 @@ export class Table {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/music`, input) as Promise<T>;
   }
 
+  /** Get the sounds. The ambience loops playing for everyone now, who changed them last, and `own`: the sounds people uploaded to this table (id, kind ambience or effect, name, by). A Read token is enough. */
+  getSounds<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/sounds`) as Promise<T>;
+  }
+
+  /** Set the ambience. Plays ambience loops for everyone, along with the music, until changed: up to 4 of rain, storm, wind, forest-day, forest-night, campfire, tavern, market, cave, sea, river, battle, or ids of the table's own loops from get_sounds. ambience replaces what plays (an empty list stops it all); start and stop change one loop and leave the others. Each person sets their own sounds volume. A Control token is needed. */
+  setAmbience<T = unknown>(input?: SetAmbienceInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/sounds`, input) as Promise<T>;
+  }
+
+  /** Play a sound effect. Plays one short sound once for everyone at the table now: door-creak, door-slam, knock, sword-clash, arrow, punch, explosion, thunder, spell, roar, wolf-howl, horse, scream, bell, war-horn, coins, glass, heartbeat, or the id of one of the table's own effects from get_sounds. `played` is false when another sound started a moment before. A Control token is needed. */
+  playSound<T = unknown>(input: PlaySoundInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/sounds/play`, input) as Promise<T>;
+  }
+
+  /** Add a sound. Keeps a sound of your own at the table, for everyone to play: kind ambience (a loop) or effect (played once, 15 seconds at most). audio is a base64 data URL, MP3, M4A or WAV up to 1 MB. A table keeps up to 10. Only add audio you have the right to use. A Control token is needed. */
+  addSound<T = unknown>(input: AddSoundInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/sounds/own`, input) as Promise<T>;
+  }
+
+  /** Remove a sound. Removes one of the table's own sounds (an id from get_sounds) for everyone. undo does not bring it back. A Control token is needed. */
+  removeSound<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/sounds/own/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** Get a sound's audio. The audio of one of the table's own sounds as a data URL. A Read token is enough. */
+  getSoundFile<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/sounds/own/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
   /** Get my setup. Your nickname, look (avatar, title, subtitle, stats, video filters), voice and view at this table. A Read token is enough. */
   getMySetup<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/me`) as Promise<T>;
@@ -724,7 +1049,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/rolls`, input) as Promise<T>;
   }
 
-  /** Report a roll. Tells the table a result that happened elsewhere: the faces of physical dice (values), cards drawn from your own deck (card ids as values), or tokens pulled from your own Not the End bag. Saved and shown marked as reported. A Control token is needed. */
+  /** Report a roll. Tells the table a result that happened elsewhere: the faces of physical dice (values), cards drawn from your own deck (card ids as values), or tokens pulled from your own Not the End bag. label says what the roll was for, such as Stealth. Saved and shown marked as reported. A Control token is needed. */
   reportRoll<T = unknown>(input?: ReportRollInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/rolls/reported`, input) as Promise<T>;
   }
@@ -752,7 +1077,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/scenes`) as Promise<T>;
   }
 
-  /** Show the session plan. Shows your saved scenes at this table to you as cards in the chat, in play order: background, music, your note and the board items of each, the scene playing marked, with a Play button per scene and a Next scene button. Answers with the same plan as data. Use it when the GM asks to see the plan or the scenes. A Read token is enough. */
+  /** Show the session plan. Shows your saved scenes at this table to you as cards in the chat, in play order: background, music, ambience, your note, the board items and the trackers of each, the scene playing marked, with a Play button per scene and a Next scene button. Answers with the same plan as data. Use it when the GM asks to see the plan or the scenes. A Read token is enough. */
   showSessionPlan<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/scenes/plan`) as Promise<T>;
   }
@@ -766,7 +1091,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music and look as in set_scene; note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false. Give the look only when the plan says the GM changes their look in that scene. now: any of background, music, look and board, taken as they are on the table now (of the board: up to 20 items, those you hid still hidden, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. now: any of background, music, ambience, look, board, trackers and initiative, taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -775,7 +1100,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, look and board, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers and initiative, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
   changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -792,7 +1117,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background and music for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them). Answers with the scene's note, for you, and the ids of its board items in their saved order. next_scene plays the one after it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, and its turn order. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
@@ -814,14 +1139,22 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Get the shared decks. The table's shared decks, by deck: cards left and in all. A deck not listed is each person's own, on their device. Deck is the French deck, JokerDeck the same with two jokers, CustomDeck a French deck of chosen cards, BriscolaDeck and ItalianDeck the Italian ones. A Read token is enough. */
+  /** Get the shared decks. The table's shared decks, by deck: cards left, in all and held by each person here (by peerId). A deck not listed is each person's own, on their device. Deck is the French deck, JokerDeck the same with two jokers, CustomDeck a French deck of chosen cards, BriscolaDeck and ItalianDeck the Italian ones, TarotDeck the 78 tarot cards, MinorArcanaDeck 56 and MajorArcanaDeck 22 of them. A Read token is enough. */
   getDecks<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/decks`) as Promise<T>;
   }
 
-  /** Share a deck. shared true gives the table one full deck of that kind that everyone draws from (it starts full even if it was shared already); false gives each person their own deck again. cards: the cards for a CustomDeck ("♥️A", "♠️10", "🃏") or an ItalianDeck with the 8 to 10 ("c1" to "c13"); without it, the standard deck. Undo brings back a deck turned off or replaced. A Control token is needed. */
+  /** Share a deck. shared true gives the table one full deck of that kind that everyone draws from (it starts full even if it was shared already); false gives each person their own deck again. cards: the cards for a CustomDeck ("♥️A", "♠️10", "🃏"), an ItalianDeck with the 8 to 10 ("c1" to "c13") or a TarotDeck ("m0" The Fool to "m21" The World, then wands "w1" to "w14" ace to king, cups "c", swords "s", pentacles "p"); without it, the standard deck. Hands are emptied and the cards of that deck leave the board. Undo brings back a deck turned off or replaced. A Control token is needed. */
   shareDeck<T = unknown>(
-    deck: "Deck" | "JokerDeck" | "CustomDeck" | "BriscolaDeck" | "ItalianDeck",
+    deck:
+      | "Deck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "BriscolaDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck",
     input: ShareDeckInput,
   ): Promise<T> {
     return this.call(
@@ -831,9 +1164,17 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Draw from the shared deck. Draws count cards (1 by default) from a shared deck, at random. Saved and shown as a roll: to everyone, or only to you with hidden. The last card drawn puts every card back. A Control token is needed. */
+  /** Draw from the shared deck. Draws count cards (1 by default) from a shared deck, at random. Saved and shown as a roll: to everyone, or only to you with hidden. hand: true puts the cards in your hand instead: only you see them (get_hand), the others see how many you hold. The last card drawn puts back every card but those in hands and on the table. group: how the apps read the cards, as in roll. A Control token is needed. */
   drawCards<T = unknown>(
-    deck: "Deck" | "JokerDeck" | "CustomDeck" | "BriscolaDeck" | "ItalianDeck",
+    deck:
+      | "Deck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "BriscolaDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck",
     input?: DrawCardsInput,
   ): Promise<T> {
     return this.call(
@@ -843,13 +1184,106 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Shuffle the shared deck. Puts every card drawn back into a shared deck. Undo takes it back. A Control token is needed. */
+  /** Shuffle the shared deck. Puts every card back into a shared deck, those on the board too. Cards in hands stay there. Undo takes it back. A Control token is needed. */
   shuffleDeck<T = unknown>(
-    deck: "Deck" | "JokerDeck" | "CustomDeck" | "BriscolaDeck" | "ItalianDeck",
+    deck:
+      | "Deck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "BriscolaDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck",
   ): Promise<T> {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/decks/${encodeURIComponent(deck)}/shuffle`,
+    ) as Promise<T>;
+  }
+
+  /** Get my hand. The cards you hold from the shared decks, by deck, and those you played face down off the board (down, with the id turn_card takes). Only you can read it. A Read token is enough. */
+  getHand<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/hand`) as Promise<T>;
+  }
+
+  /** Play a card from my hand. Plays a card you hold: everyone sees it as a result, or only its back with down: true, until turn_card. board: true also puts it on the shared board, where anyone can move it and turn it over. A Control token is needed. */
+  playCard<T = unknown>(
+    deck:
+      | "Deck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "BriscolaDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck",
+    input: PlayCardInput,
+  ): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/decks/${encodeURIComponent(deck)}/play`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Discard a card from my hand. Puts a card you hold away until the deck is shuffled or starts again. The others are told that you discarded, not which card. A Control token is needed. */
+  discardCard<T = unknown>(
+    deck:
+      | "Deck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "BriscolaDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck",
+    input: DiscardCardInput,
+  ): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/decks/${encodeURIComponent(deck)}/discard`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Turn a card over. Shows everyone a card you played face down, or turns over any card on the board (its item id), face up or face down. A Control token is needed. */
+  turnCard<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/cards/${encodeURIComponent(id)}/turn`,
+    ) as Promise<T>;
+  }
+
+  /** Pull a block from the tower. Pulls one block of the block tower on the board: level (0 is the bottom) and place (0 left, 1 middle, 2 right). If the tower stands, the block goes on top; if not, the tower falls on your pull, for everyone. The chance to fall grows with every pull and is higher for a middle block or a weakened level. get_board shows the tower: levels has one number per level from the bottom, adding 1 for the left block, 2 for the middle and 4 for the right. The top levels and a block that holds its level up cannot be pulled. A Control token is needed. */
+  pullBlock<T = unknown>(input: PullBlockInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/tower/pull`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Rebuild the tower. Stacks the block tower on the board again from the start, with no pulls. A Control token is needed. */
+  rebuildTower<T = unknown>(input?: RebuildTowerInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/board/tower/rebuild`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Put out a candle. Puts out one candle on the board (at, from 0), or the last one lit. With each candle out the table gets darker for everyone, the videos too. A Control token is needed. */
+  putOutCandle<T = unknown>(input?: PutOutCandleInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/candles/out`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Light the candles. Lights every candle on the board again. count (1 to 10) changes how many there are. A Control token is needed. */
+  lightCandles<T = unknown>(input?: LightCandlesInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/board/candles/light`,
+      input,
     ) as Promise<T>;
   }
 
@@ -906,5 +1340,45 @@ export class Table {
       "POST",
       `/tables/${encodeURIComponent(this.name)}/characters/${encodeURIComponent(name)}/use`,
     ) as Promise<T>;
+  }
+
+  /** Get the table's safety tools. Whether the scene is paused; the table's lines (kept out of the game) and veils (can happen, but off screen) as `items`; and the stars and wishes as `rounds`, newest first. Respect the lines and veils in everything you prepare. A Read token is enough. */
+  getSafety<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/safety`) as Promise<T>;
+  }
+
+  /** Pause the scene. Shows everyone at the table that someone asked for a pause, without saying who, and pauses the shared music and the ambience. Only when the user asks for it. A Control token is needed. */
+  pauseTable<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/pause`) as Promise<T>;
+  }
+
+  /** End the pause. Takes the pause away for everyone. The ambience that played before it starts again; the shared music stays paused. Only when the user asks for it. A Control token is needed. */
+  resumeTable<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/resume`) as Promise<T>;
+  }
+
+  /** Add a line or veil. Adds to the table's list, which everyone at the table sees without who wrote it. kind "line": kept out of the game; "veil": can happen, but off screen. Up to 120 characters, 60 in all. A Control token is needed. */
+  addLineOrVeil<T = unknown>(input: AddLineOrVeilInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/items`, input) as Promise<T>;
+  }
+
+  /** Remove a line or veil. Removes one from the table's list by its id. undo does not bring it back, since nobody is recorded as having removed it. A Control token is needed. */
+  removeLineOrVeil<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/safety/items/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** Ask for stars and wishes. At the end of a session: opens a sheet for everyone at the table to give a star to something they liked and a wish for next time. The answers of the ask before go once this one has an answer. A Control token is needed. */
+  askStarsAndWishes<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/wishes`) as Promise<T>;
+  }
+
+  /** Send my star and wish. Answers the latest ask with a star, a wish or both, up to 500 characters each. The table sees them with the user's name; sending again replaces the earlier answer. A Control token is needed. */
+  sendStarAndWish<T = unknown>(input?: SendStarAndWishInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/safety/wishes/mine`, input) as Promise<
+      T
+    >;
   }
 }
