@@ -531,14 +531,15 @@ export type SaveSceneInput = {
     name: string;
     owner: string;
   }[];
-  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative")[];
+  characters?: boolean;
+  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative" | "characters")[];
 };
 
 /** What `changeScene` takes. */
 export type ChangeSceneInput = {
   newName?: string;
   note?: string;
-  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative")[];
+  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative" | "characters")[];
 };
 
 /** What `moveScene` takes. */
@@ -648,6 +649,32 @@ export type SaveGamesetInput = {
   copy?: boolean;
 };
 
+/** What `offerReadyCharacters` takes. */
+export type OfferReadyCharactersInput = {
+  on: boolean;
+  name?: string;
+  to?: string;
+};
+
+/** What `saveReadyCharacter` takes. */
+export type SaveReadyCharacterInput = {
+  title?: string;
+  subtitle?: string;
+  avatar?: string | null;
+  stats?: {
+    label: string;
+    value: string;
+  }[];
+  statsPreset?: string | null;
+  sheet?: string | null;
+  sheetGame?: string | null;
+  sheetData?: (Record<string, string | number>) | null;
+  newName?: string;
+  from?: string;
+  hook?: string;
+  goodAt?: string[];
+};
+
 /** What `addLineOrVeil` takes. */
 export type AddLineOrVeilInput = {
   kind: "line" | "veil";
@@ -744,7 +771,7 @@ export class Table {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/tv`, input) as Promise<T>;
   }
 
-  /** Change what a TV plays. For a TV that shows the table (get_table lists them as `tvs`): `music` true plays the music and sounds there and not on the devices in its room, `people` true shows the video of people online. Only the user's own TV. A Control token is needed. */
+  /** Change what a TV plays. For a TV that shows the table (get_table lists them as `tvs`): `music` true plays the music and sounds there and not on the devices in its room, `people` true shows the video of people online. The user's own TV; for a TV in the real room they sit in (same `group`) only `music`. A Control token is needed. */
   changeTv<T = unknown>(id: string, input?: ChangeTvInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1010,7 +1037,7 @@ export class Table {
     return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/me`) as Promise<T>;
   }
 
-  /** Change my look. Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetData (the sheet's values by field id, the whole set each time; get_my_setup shows them) and the filter-* video filters. A Control token is needed. */
+  /** Change my look. Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or SVG markup you draw yourself, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetData (the sheet's values by field id, the whole set each time; get_my_setup shows them) and the filter-* video filters. A Control token is needed. */
   setMyLook<T = unknown>(input?: SetMyLookInput): Promise<T> {
     return this.call("PATCH", `/tables/${encodeURIComponent(this.name)}/me/look`, input) as Promise<T>;
   }
@@ -1091,7 +1118,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. now: any of background, music, ambience, look, board, trackers and initiative, taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. now: any of background, music, ambience, look, board, trackers, initiative and characters, taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -1100,7 +1127,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers and initiative, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative and characters, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
   changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1117,7 +1144,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, and its turn order. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, and your ready characters on the table when it says so. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
@@ -1292,7 +1319,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/gamesets`) as Promise<T>;
   }
 
-  /** Save a gameset. Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
+  /** Save a gameset. Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, ready characters (free again), board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
   saveGameset<T = unknown>(input?: SaveGamesetInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/gamesets`, input) as Promise<T>;
   }
@@ -1339,6 +1366,65 @@ export class Table {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/characters/${encodeURIComponent(name)}/use`,
+    ) as Promise<T>;
+  }
+
+  /** List the ready characters. The characters prepared for players to choose from in this gameset: yours always, others' while they are on the table (`open`: since when) or offered to you. Each with its role, hook, what it is good at, `taken`: who plays it, and `offered`: who holds it out to you (`me`) or whom you offered it to. A Read token is enough. */
+  listReadyCharacters<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/ready-characters`) as Promise<T>;
+  }
+
+  /** Offer the ready characters. on: true puts your ready characters on the table: every player without one, and whoever joins later, gets a screen to choose who they want to be. on: false takes them off; whoever picked keeps their character. A saved scene can do it too (characters: true in save_scene). A TV or shared screen shows who plays whom until everyone has chosen or another scene plays. With name and to (the nickname or peerId of someone at the table) only that person is asked whether they want that one character, on the table or not: they accept or say no, thanks. on: false with a name takes that offer back. A Control token is needed. */
+  offerReadyCharacters<T = unknown>(input: OfferReadyCharactersInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/ready-characters`, input) as Promise<T>;
+  }
+
+  /** Get a ready character. One ready character in full: its hook, goodAt and `look` (title, subtitle, avatar, stats and sheetData as set_my_look has them). A Read token is enough. */
+  getReadyCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Prepare a ready character. Prepares a character for a player to pick, or changes one of yours: only the fields given change, sheetData whole. Up to 12 per gameset; copying the gameset copies them, free again. Nobody sees them until offer_ready_characters. name: the character's name, which the player's tile shows too. subtitle: its role in a few words ("Reckless pilot"). hook: one sentence that makes a newcomer want to play it, up to 200 characters. goodAt: up to 5 strengths in plain words ("Flying", "Bluffing"), up to 30 characters each. avatar: 'find: <who, in English>', SVG markup you draw yourself, a data URL or an https link, up to 1 MB. sheetGame (the game's tag, by default the gameset's game) and sheetData: a filled sheet, values by the field ids list_games gives; a field the sheet does not have is refused. stats and statsPreset as in set_my_look. from: starts as a copy of one of your own characters. newName renames it. A Control token is needed. */
+  saveReadyCharacter<T = unknown>(name: string, input?: SaveReadyCharacterInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Remove a ready character. Removes one of your ready characters; a player who picked it keeps their copy. undo brings it back. A Control token is needed. */
+  removeReadyCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Play a ready character. You yourself play this ready character: a copy with its sheet becomes your current character, yours to change, and what you played before stays in your characters. One player each: refused when someone else has it; picking another one frees yours. It only ever picks for you, the caller: players choose for themselves. A Control token is needed. */
+  pickReadyCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}/pick`,
+    ) as Promise<T>;
+  }
+
+  /** Say no to an offered character. You turn down a ready character someone offered to you alone. It stays theirs to offer to another, and on the table if it was there. A Control token is needed. */
+  declineReadyCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}/decline`,
+    ) as Promise<T>;
+  }
+
+  /** Free a ready character. Makes one of your ready characters free to pick again, when its player left or wants another. They keep their copy. A Control token is needed. */
+  freeReadyCharacter<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}/free`,
     ) as Promise<T>;
   }
 
