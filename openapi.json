@@ -70,7 +70,7 @@
       "get": {
         "operationId": "find_picture",
         "summary": "Find a picture",
-        "description": "Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size, title and credit.",
+        "description": "Freely licensed pictures from Wikimedia Commons, or from the open collections of the Metropolitan Museum of Art and the Cleveland Museum of Art when Commons is busy or has nothing, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size (when known), title and credit.",
         "tags": [
           "Pictures"
         ],
@@ -250,7 +250,7 @@
       "get": {
         "operationId": "get_table",
         "summary": "Get the table",
-        "description": "The table now: plan and lock, who is there, background, spotlight, initiative and how much is on the board.",
+        "description": "The table now: plan and lock, who is there, background, spotlight, initiative, how much is on the board, and `storage`: bytes `used` of the table's `cap` (pictures and gamesets fill it).",
         "tags": [
           "Table and scene"
         ],
@@ -647,6 +647,52 @@
           },
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/devices/{peerId}": {
+      "delete": {
+        "operationId": "disconnect_device",
+        "summary": "Disconnect one of my devices",
+        "description": "Closes the table on another of the user's own devices, e.g. the phone they throw dice on. `peerId` is in `devices` of get_table: one device has the call (`call` true), the others are companions for dice, sheet and trackers. That device can open the table again.",
+        "tags": [
+          "Devices"
+        ],
+        "x-action": "devices.disconnect",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "peerId",
             "in": "path",
             "required": true,
             "schema": {
@@ -4428,7 +4474,7 @@
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. now: any of background, music, ambience, look, board, trackers, initiative and characters, taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -4619,6 +4665,11 @@
                   "characters": {
                     "type": "boolean"
                   },
+                  "story": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
                   "now": {
                     "minItems": 1,
                     "type": "array",
@@ -4632,7 +4683,8 @@
                         "board",
                         "trackers",
                         "initiative",
-                        "characters"
+                        "characters",
+                        "story"
                       ]
                     }
                   }
@@ -4660,7 +4712,7 @@
       "patch": {
         "operationId": "change_scene",
         "summary": "Change a saved scene",
-        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative and characters, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
+        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters and story, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
         "tags": [
           "Saved scenes"
         ],
@@ -4716,7 +4768,8 @@
                         "board",
                         "trackers",
                         "initiative",
-                        "characters"
+                        "characters",
+                        "story"
                       ]
                     }
                   }
@@ -4793,7 +4846,7 @@
       "post": {
         "operationId": "apply_scene",
         "summary": "Play a saved scene",
-        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, and your ready characters on the table when it says so. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
+        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, and its gamebook story. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
         "tags": [
           "Saved scenes"
         ],
@@ -6795,6 +6848,1125 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories": {
+      "get": {
+        "operationId": "list_stories",
+        "summary": "List the gamebook stories",
+        "description": "The gamebook stories of this gameset: name, pages, endings, how many endings the group has found, `started` when it stopped in the middle, `problems` when it cannot be played yet. open: the story on the table now as you see it: its page, the choices with who voted for each (peerIds, names in get_table), hearts, items, who reads aloud and who has not chosen. Nothing here tells what comes later.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.list",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/{name}": {
+      "get": {
+        "operationId": "get_story",
+        "summary": "Read a whole story",
+        "description": "One story in full, every page as written, and its problems if it has any. It gives everything away: if the person plays it too, do not tell them what is in it unless they ask.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "save_story",
+        "summary": "Write a gamebook story",
+        "description": "Writes an interactive story that the whole table plays together: they read a page, everyone taps a choice, the most votes win. Invent your own world, people and text; use nothing from published gamebooks. pages: up to 150, the first one starts the story (or start: its id). A page has an id (letters, digits, - and _), a title, text (up to 4000 characters; 60 to 150 words read best aloud; blank lines make paragraphs) and up to 6 choices (2 or 3 are best), each with its text and to, the id of the page it leads to. A page without choices is an ending: write several. A choice can be risky: check names what helps in one or two words (\"Climbing\"), one player throws two dice for the group and 8 or more works, +2 if somebody is good at it; fail is the page after a bad throw, without it they lose a heart and still go on to to. Use up to 8 different checks in a story, the same words each time: each player picks one to be good at. gives and takes: items the group finds or loses on a page; needs on a choice: only a group with that item can take it, and the others see what it needs. hearts on a page: -1 hurts, 1 heals, once. hearts of the story: how many they start with (3); lost: the id of the ending for a group with none left, needed as soon as hearts can be lost. secret: text that only one player reads on that page, whoever is good at goodAt or else a different one each time; they decide what to tell. image: a picture for the page (a link, \"find: words\" for a free one, or SVG), up to 1 MB each and kept at the table, so give one to the pages that matter; give the same words again to reuse one; null removes it. recording: the id a page has once it was recorded (record_story); a page sent again without it loses its recording. music ({url} or {stop: true}) and ambience (loop ids from get_sounds) start with the page. lang: the language you write in (\"en\", \"it\"), used to read it aloud. The story is checked before it is saved: a choice that leads nowhere, a page nobody can reach, a path with no ending or an item nobody can find is refused with what to fix. draft: true saves it anyway, not playable until it is whole. add: true changes a saved story: pages with a known id replace that page, new ones join, remove takes pages out, the rest stays; write a long story in parts of 10 to 20 pages this way, as a draft until the last part. Without add a story of that name is replaced; undo brings it back. Up to 20 stories a gameset. Then tell the person its name and size, not what happens in it, and open it with open_story when they are ready.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.save",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[\\w-]{1,40}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hearts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9
+                  },
+                  "lost": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[\\w-]{1,40}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lang": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pages": {
+                    "maxItems": 150,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[\\w-]{1,40}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        "choices": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "to": {
+                                "type": "string",
+                                "pattern": "^[\\w-]{1,40}$"
+                              },
+                              "needs": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "check": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "fail": {
+                                "type": "string",
+                                "pattern": "^[\\w-]{1,40}$"
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "to"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "gives": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "takes": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "hearts": {
+                          "type": "integer",
+                          "minimum": -9,
+                          "maximum": 9
+                        },
+                        "secret": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1000
+                            },
+                            "goodAt": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "image": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "picture": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "recording": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "music": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "stop": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "ambience": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "add": {
+                    "type": "boolean"
+                  },
+                  "remove": {
+                    "maxItems": 150,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[\\w-]{1,40}$"
+                    }
+                  },
+                  "draft": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_story",
+        "summary": "Remove a story",
+        "description": "Removes a story from this gameset, with the group's place in it. undo brings the story back.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/{name}/pictures/{picture}": {
+      "get": {
+        "operationId": "get_story_picture",
+        "summary": "Get a story's picture",
+        "description": "One picture of a story as a data URL, by the id a page gives as picture. The app calls it; assistants do not need it.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.picture",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "picture",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/{name}/pages/{page}/recording": {
+      "put": {
+        "operationId": "record_story",
+        "summary": "Record a story's page",
+        "description": "Puts a recording on one page of a story: \"Read aloud\" then plays it for everyone in place of the device's voice. audio: an https link to the file (a text-to-speech tool such as ElevenLabs gives one for each take; the table loads it now and keeps its own copy, so the link may expire) or a base64 data URL, MP3, M4A or WAV up to 2 MB, about two minutes; null removes the recording. Record the title, the text, \"What do you do?\" in the story's language (unless the text ends with a question, or the page is an ending) and the choices, never its secret, one take per page and the same voice throughout. The recording does not follow later changes to the page. It takes space at the table (a minute of MP3 is about 1 MB of the 25 MB a free table has). Only add audio you have the right to use. The answer says how many pages are recorded. undo does not bring a recording back.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.record",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,40}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audio": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "audio"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/recordings/{recording}": {
+      "get": {
+        "operationId": "get_story_recording",
+        "summary": "Get a page's recording",
+        "description": "A recording of this table as a data URL, by the id a page gives as recording. The app calls it; assistants do not need it.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.recording",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "recording",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/{name}/share": {
+      "post": {
+        "operationId": "share_story",
+        "summary": "Share a story with another table",
+        "description": "Answers with a code: whoever has it can copy this story to a table of theirs with copy_story, as it is at that moment, for as long as this table and the story exist. The copy is theirs, and changes to either do not reach the other. on: false ends the code.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.share",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/copy": {
+      "post": {
+        "operationId": "copy_story",
+        "summary": "Copy a shared story here",
+        "description": "Copies a story from another table to this one, by the code from share_story.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.copy",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/stories/{name}/open": {
+      "post": {
+        "operationId": "open_story",
+        "summary": "Open a story",
+        "description": "Puts a story on everyone's screen, a TV and shared screens included: where the group left it, or from its first page (restart: true, or when it had ended). The one who opens it can go on without someone who is away and go back a page. A saved scene can open one too (story in save_scene).",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "restart": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story": {
+      "delete": {
+        "operationId": "close_story",
+        "summary": "Put the story away",
+        "description": "Takes the open story off everyone's screen. The group's place in it is kept for next time.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.close",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/vote": {
+      "put": {
+        "operationId": "vote_in_story",
+        "summary": "Vote for a choice",
+        "description": "Your own vote on the open page: choice is its place in the list (0 is the first), null takes it back. It counts for you, the caller, only: players vote for themselves. Once everyone at the table has chosen, the most votes win and the page turns; on a tie people change their vote, or go_on_in_story decides.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.choose",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "choice"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/go": {
+      "post": {
+        "operationId": "go_on_in_story",
+        "summary": "Go on in the story",
+        "description": "Goes on with the choice that has the most votes. While someone has not chosen, only the one who opened the story can (anyone, if they are away); they can also name the choice, when the group agreed aloud. die: true lets a die decide a tie. A risky choice then waits for throw_in_story.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.go",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "die": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/throw": {
+      "post": {
+        "operationId": "throw_in_story",
+        "summary": "Throw for the risky choice",
+        "description": "Throws two dice for the group after it took a risky choice: 8 or more works, +2 when somebody at the table is good at it. The page turns to what came of it, and the throw is in the results. Leave it to the players unless they ask you.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.throw",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/strength": {
+      "put": {
+        "operationId": "set_story_strength",
+        "summary": "Say what you are good at",
+        "description": "What you yourself are good at in the open story, one of its `strengths`; null: nothing yet. What a ready character you picked is good at counts too, without this.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.strength",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "strength": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "strength"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/back": {
+      "post": {
+        "operationId": "go_back_in_story",
+        "summary": "Go back a page",
+        "description": "The group goes back to the page before, with the hearts and items it had there. Only the one who opened the story can (anyone, if they are away).",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.back",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/story/read": {
+      "post": {
+        "operationId": "read_story_aloud",
+        "summary": "Read the page aloud",
+        "description": "Everyone's device reads the open page aloud, its recording if it has one (record_story), else the device's own voice for the story's language, and goes on with each page the group turns to. on: false pauses, and calling it again goes on from there. restart: true reads the page from the top. In the same room only the device with the sound reads. A secret is never read.",
+        "tags": [
+          "Gamebook"
+        ],
+        "x-action": "stories.read",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "restart": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The result, as JSON"

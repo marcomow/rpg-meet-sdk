@@ -532,14 +532,35 @@ export type SaveSceneInput = {
     owner: string;
   }[];
   characters?: boolean;
-  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative" | "characters")[];
+  story?: string;
+  now?: (
+    | "background"
+    | "music"
+    | "ambience"
+    | "look"
+    | "board"
+    | "trackers"
+    | "initiative"
+    | "characters"
+    | "story"
+  )[];
 };
 
 /** What `changeScene` takes. */
 export type ChangeSceneInput = {
   newName?: string;
   note?: string;
-  now?: ("background" | "music" | "ambience" | "look" | "board" | "trackers" | "initiative" | "characters")[];
+  now?: (
+    | "background"
+    | "music"
+    | "ambience"
+    | "look"
+    | "board"
+    | "trackers"
+    | "initiative"
+    | "characters"
+    | "story"
+  )[];
 };
 
 /** What `moveScene` takes. */
@@ -675,6 +696,88 @@ export type SaveReadyCharacterInput = {
   goodAt?: string[];
 };
 
+/** What `saveStory` takes. */
+export type SaveStoryInput = {
+  newName?: string;
+  start?: string | null;
+  hearts?: number;
+  lost?: string | null;
+  lang?: string | null;
+  pages?: {
+    id: string;
+    title: string;
+    text: string;
+    choices?: {
+      text: string;
+      to: string;
+      needs?: string;
+      check?: string;
+      fail?: string;
+    }[];
+    gives?: string[];
+    takes?: string[];
+    hearts?: number;
+    secret?: {
+      text: string;
+      goodAt?: string;
+    };
+    image?: string | null;
+    credit?: Record<string, unknown>;
+    picture?: string;
+    recording?: string;
+    music?: {
+      url?: string;
+      stop?: true;
+    };
+    ambience?: string[];
+  }[];
+  add?: boolean;
+  remove?: string[];
+  draft?: boolean;
+};
+
+/** What `recordStory` takes. */
+export type RecordStoryInput = {
+  audio: string | null;
+};
+
+/** What `shareStory` takes. */
+export type ShareStoryInput = {
+  on?: boolean;
+};
+
+/** What `copyStory` takes. */
+export type CopyStoryInput = {
+  code: string;
+};
+
+/** What `openStory` takes. */
+export type OpenStoryInput = {
+  restart?: boolean;
+};
+
+/** What `voteInStory` takes. */
+export type VoteInStoryInput = {
+  choice: number | null;
+};
+
+/** What `goOnInStory` takes. */
+export type GoOnInStoryInput = {
+  choice?: number;
+  die?: boolean;
+};
+
+/** What `setStoryStrength` takes. */
+export type SetStoryStrengthInput = {
+  strength: string | null;
+};
+
+/** What `readStoryAloud` takes. */
+export type ReadStoryAloudInput = {
+  on?: boolean;
+  restart?: boolean;
+};
+
 /** What `addLineOrVeil` takes. */
 export type AddLineOrVeilInput = {
   kind: "line" | "veil";
@@ -707,7 +810,7 @@ export class Account {
     return this.call("GET", `/me/tables`) as Promise<T>;
   }
 
-  /** Find a picture. Freely licensed pictures from Wikimedia Commons, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size, title and credit. A Read token is enough. */
+  /** Find a picture. Freely licensed pictures from Wikimedia Commons, or from the open collections of the Metropolitan Museum of Art and the Cleveland Museum of Art when Commons is busy or has nothing, each with a url the board (for=board), a custom background (for=background), an avatar (for=avatar) or a gameset's cover (for=cover) takes, its size (when known), title and credit. A Read token is enough. */
   findPicture<T = unknown>(input: FindPictureInput): Promise<T> {
     return this.call("GET", `/pictures`, input) as Promise<T>;
   }
@@ -746,7 +849,7 @@ export class Table {
     this.name = name;
   }
 
-  /** Get the table. The table now: plan and lock, who is there, background, spotlight, initiative and how much is on the board. A Read token is enough. */
+  /** Get the table. The table now: plan and lock, who is there, background, spotlight, initiative, how much is on the board, and `storage`: bytes `used` of the table's `cap` (pictures and gamesets fill it). A Read token is enough. */
   getTable<T = unknown>(): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}`) as Promise<T>;
   }
@@ -785,6 +888,14 @@ export class Table {
     return this.call(
       "DELETE",
       `/tables/${encodeURIComponent(this.name)}/tv/${encodeURIComponent(id)}`,
+    ) as Promise<T>;
+  }
+
+  /** Disconnect one of my devices. Closes the table on another of the user's own devices, e.g. the phone they throw dice on. `peerId` is in `devices` of get_table: one device has the call (`call` true), the others are companions for dice, sheet and trackers. That device can open the table again. A Control token is needed. */
+  disconnectDevice<T = unknown>(peerId: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/devices/${encodeURIComponent(peerId)}`,
     ) as Promise<T>;
   }
 
@@ -1118,7 +1229,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. now: any of background, music, ambience, look, board, trackers, initiative and characters, taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -1127,7 +1238,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative and characters, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters and story, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
   changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1144,7 +1255,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, and your ready characters on the table when it says so. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, and its gamebook story. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
@@ -1426,6 +1537,123 @@ export class Table {
       "POST",
       `/tables/${encodeURIComponent(this.name)}/ready-characters/${encodeURIComponent(name)}/free`,
     ) as Promise<T>;
+  }
+
+  /** List the gamebook stories. The gamebook stories of this gameset: name, pages, endings, how many endings the group has found, `started` when it stopped in the middle, `problems` when it cannot be played yet. open: the story on the table now as you see it: its page, the choices with who voted for each (peerIds, names in get_table), hearts, items, who reads aloud and who has not chosen. Nothing here tells what comes later. A Read token is enough. */
+  listStories<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/stories`) as Promise<T>;
+  }
+
+  /** Read a whole story. One story in full, every page as written, and its problems if it has any. It gives everything away: if the person plays it too, do not tell them what is in it unless they ask. A Read token is enough. */
+  getStory<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Write a gamebook story. Writes an interactive story that the whole table plays together: they read a page, everyone taps a choice, the most votes win. Invent your own world, people and text; use nothing from published gamebooks. pages: up to 150, the first one starts the story (or start: its id). A page has an id (letters, digits, - and _), a title, text (up to 4000 characters; 60 to 150 words read best aloud; blank lines make paragraphs) and up to 6 choices (2 or 3 are best), each with its text and to, the id of the page it leads to. A page without choices is an ending: write several. A choice can be risky: check names what helps in one or two words ("Climbing"), one player throws two dice for the group and 8 or more works, +2 if somebody is good at it; fail is the page after a bad throw, without it they lose a heart and still go on to to. Use up to 8 different checks in a story, the same words each time: each player picks one to be good at. gives and takes: items the group finds or loses on a page; needs on a choice: only a group with that item can take it, and the others see what it needs. hearts on a page: -1 hurts, 1 heals, once. hearts of the story: how many they start with (3); lost: the id of the ending for a group with none left, needed as soon as hearts can be lost. secret: text that only one player reads on that page, whoever is good at goodAt or else a different one each time; they decide what to tell. image: a picture for the page (a link, "find: words" for a free one, or SVG), up to 1 MB each and kept at the table, so give one to the pages that matter; give the same words again to reuse one; null removes it. recording: the id a page has once it was recorded (record_story); a page sent again without it loses its recording. music ({url} or {stop: true}) and ambience (loop ids from get_sounds) start with the page. lang: the language you write in ("en", "it"), used to read it aloud. The story is checked before it is saved: a choice that leads nowhere, a page nobody can reach, a path with no ending or an item nobody can find is refused with what to fix. draft: true saves it anyway, not playable until it is whole. add: true changes a saved story: pages with a known id replace that page, new ones join, remove takes pages out, the rest stays; write a long story in parts of 10 to 20 pages this way, as a draft until the last part. Without add a story of that name is replaced; undo brings it back. Up to 20 stories a gameset. Then tell the person its name and size, not what happens in it, and open it with open_story when they are ready. A Control token is needed. */
+  saveStory<T = unknown>(name: string, input?: SaveStoryInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Remove a story. Removes a story from this gameset, with the group's place in it. undo brings the story back. A Control token is needed. */
+  removeStory<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Get a story's picture. One picture of a story as a data URL, by the id a page gives as picture. The app calls it; assistants do not need it. A Read token is enough. */
+  getStoryPicture<T = unknown>(name: string, picture: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}/pictures/${
+        encodeURIComponent(picture)
+      }`,
+    ) as Promise<T>;
+  }
+
+  /** Record a story's page. Puts a recording on one page of a story: "Read aloud" then plays it for everyone in place of the device's voice. audio: an https link to the file (a text-to-speech tool such as ElevenLabs gives one for each take; the table loads it now and keeps its own copy, so the link may expire) or a base64 data URL, MP3, M4A or WAV up to 2 MB, about two minutes; null removes the recording. Record the title, the text, "What do you do?" in the story's language (unless the text ends with a question, or the page is an ending) and the choices, never its secret, one take per page and the same voice throughout. The recording does not follow later changes to the page. It takes space at the table (a minute of MP3 is about 1 MB of the 25 MB a free table has). Only add audio you have the right to use. The answer says how many pages are recorded. undo does not bring a recording back. A Control token is needed. */
+  recordStory<T = unknown>(name: string, page: string, input: RecordStoryInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}/pages/${
+        encodeURIComponent(page)
+      }/recording`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Get a page's recording. A recording of this table as a data URL, by the id a page gives as recording. The app calls it; assistants do not need it. A Read token is enough. */
+  getStoryRecording<T = unknown>(recording: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/story/recordings/${encodeURIComponent(recording)}`,
+    ) as Promise<T>;
+  }
+
+  /** Share a story with another table. Answers with a code: whoever has it can copy this story to a table of theirs with copy_story, as it is at that moment, for as long as this table and the story exist. The copy is theirs, and changes to either do not reach the other. on: false ends the code. A Control token is needed. */
+  shareStory<T = unknown>(name: string, input?: ShareStoryInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}/share`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Copy a shared story here. Copies a story from another table to this one, by the code from share_story. A Control token is needed. */
+  copyStory<T = unknown>(input: CopyStoryInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/stories/copy`, input) as Promise<T>;
+  }
+
+  /** Open a story. Puts a story on everyone's screen, a TV and shared screens included: where the group left it, or from its first page (restart: true, or when it had ended). The one who opens it can go on without someone who is away and go back a page. A saved scene can open one too (story in save_scene). A Control token is needed. */
+  openStory<T = unknown>(name: string, input?: OpenStoryInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/stories/${encodeURIComponent(name)}/open`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Put the story away. Takes the open story off everyone's screen. The group's place in it is kept for next time. A Control token is needed. */
+  closeStory<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/story`) as Promise<T>;
+  }
+
+  /** Vote for a choice. Your own vote on the open page: choice is its place in the list (0 is the first), null takes it back. It counts for you, the caller, only: players vote for themselves. Once everyone at the table has chosen, the most votes win and the page turns; on a tie people change their vote, or go_on_in_story decides. A Control token is needed. */
+  voteInStory<T = unknown>(input: VoteInStoryInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/story/vote`, input) as Promise<T>;
+  }
+
+  /** Go on in the story. Goes on with the choice that has the most votes. While someone has not chosen, only the one who opened the story can (anyone, if they are away); they can also name the choice, when the group agreed aloud. die: true lets a die decide a tie. A risky choice then waits for throw_in_story. A Control token is needed. */
+  goOnInStory<T = unknown>(input?: GoOnInStoryInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/go`, input) as Promise<T>;
+  }
+
+  /** Throw for the risky choice. Throws two dice for the group after it took a risky choice: 8 or more works, +2 when somebody at the table is good at it. The page turns to what came of it, and the throw is in the results. Leave it to the players unless they ask you. A Control token is needed. */
+  throwInStory<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/throw`) as Promise<T>;
+  }
+
+  /** Say what you are good at. What you yourself are good at in the open story, one of its `strengths`; null: nothing yet. What a ready character you picked is good at counts too, without this. A Control token is needed. */
+  setStoryStrength<T = unknown>(input: SetStoryStrengthInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/story/strength`, input) as Promise<T>;
+  }
+
+  /** Go back a page. The group goes back to the page before, with the hearts and items it had there. Only the one who opened the story can (anyone, if they are away). A Control token is needed. */
+  goBackInStory<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/back`) as Promise<T>;
+  }
+
+  /** Read the page aloud. Everyone's device reads the open page aloud, its recording if it has one (record_story), else the device's own voice for the story's language, and goes on with each page the group turns to. on: false pauses, and calling it again goes on from there. restart: true reads the page from the top. In the same room only the device with the sound reads. A secret is never read. A Control token is needed. */
+  readStoryAloud<T = unknown>(input?: ReadStoryAloudInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/read`, input) as Promise<T>;
   }
 
   /** Get the table's safety tools. Whether the scene is paused; the table's lines (kept out of the game) and veils (can happen, but off screen) as `items`; and the stars and wishes as `rounds`, newest first. Respect the lines and veils in everything you prepare. A Read token is enough. */
