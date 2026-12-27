@@ -163,6 +163,16 @@ export type ShowItemInput = {
   id: string | null;
 };
 
+/** What `findPlace` takes. */
+export type FindPlaceInput = {
+  q: string;
+};
+
+/** What `drawMap` takes. */
+export type DrawMapInput = {
+  map: string;
+};
+
 /** What `lockTable` takes. */
 export type LockTableInput = {
   locked: boolean;
@@ -517,6 +527,12 @@ export type SaveSceneInput = {
     text?: string;
     color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
     image?: string;
+    credit?: {
+      author?: string;
+      licence?: string;
+      licenceUrl?: string;
+      source?: string;
+    };
     hidden?: boolean;
     to?: string;
   }[];
@@ -958,7 +974,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/trackers`) as Promise<T>;
   }
 
-  /** Add a tracker. Adds a tracker everyone sees. kind `clock`: a progress clock of `size` segments (4, 6, 8 or 12; 6 if left out), empty. kind `tokens`: a shared count such as Fear, bennies or fate points, starting at `value`. kind `timer`: a countdown of `size` seconds; `run` starts it at once. A Control token is needed. */
+  /** Add a tracker. Adds a tracker everyone sees. kind `clock`: a progress clock of `size` segments (4, 6, 8 or 12; 6 if left out), `value` of them already filled (none if left out). kind `tokens`: a shared count such as Fear, bennies or fate points, starting at `value`. kind `timer`: a countdown of `size` seconds; `run` starts it at once. A Control token is needed. */
   addTracker<T = unknown>(input: AddTrackerInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/trackers`, input) as Promise<T>;
   }
@@ -1023,7 +1039,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`) as Promise<T>;
   }
 
-  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
+  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names (streets without names), like 'map: Whitechapel, London; look paper; zoom 15; no names'; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
   addToBoard<T = unknown>(input: AddToBoardInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
@@ -1061,6 +1077,16 @@ export class Table {
   /** Clear my pen strokes. Removes the caller's own pen strokes. A Control token is needed. */
   clearMyStrokes<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/clear-strokes`) as Promise<T>;
+  }
+
+  /** Find a place. Real places by name (q: a town, street or address): name, where it is, lat, lon and the zoom that shows it whole. Only needed when a name could mean several places: image 'map: <place>' looks the place up itself, and 'map: <lat>,<lon>; zoom <zoom>' takes one from here. A Read token is enough. */
+  findPlace<T = unknown>(input: FindPlaceInput): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/places`, input) as Promise<T>;
+  }
+
+  /** Draw a map. The map of a real place as an SVG data URL, 4:3, with its credit, without putting it anywhere. map: '<place or lat,lon>; look clear|paper|night; zoom 3-18; no names'. The app's map window calls it; assistants do not need it: they give image 'map: ...' to add_to_board or save_scene. A Read token is enough. */
+  drawMap<T = unknown>(input: DrawMapInput): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/map`, input) as Promise<T>;
   }
 
   /** Lock or unlock the table. Locked: only people the owner lets in can join. Unlocking lets in everyone who is waiting. A Control token is needed. */
@@ -1229,7 +1255,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>' draws its map now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
