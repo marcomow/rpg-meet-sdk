@@ -1794,7 +1794,7 @@
       "post": {
         "operationId": "add_to_board",
         "summary": "Add to the board",
-        "description": "Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names (streets without names), like 'map: Whitechapel, London; look paper; zoom 15; no names'; or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts.",
+        "description": "Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names, like 'map: Whitechapel, London; look paper; zoom 15; no names'; with a year, 'map: Whitechapel, London; year 1888', the streets and buildings of that year (zoom 10 to 18, drawn by the volunteers of OpenHistoricalMap: some towns are complete, others nearly empty, so look at the picture); 'map: mars', 'map: moon' and 'map: earth' (from space) show those whole, 'map: Gale; type mars; zoom 5' a place there; 'map: dungeon', 'map: island' (also a coast or an inland region) and 'map: town' draw a new invented one, with look, no names, seed <number> (the same seed, the same map), labels <name>, <name> (your own names for its rooms, towns or quarters in order, an empty one stays), shown 1,2 for fog of war (the others see only those rooms, quarters or areas until change_map shows more) and settings, all optional: dungeon: style rooms|caves (rooms), size small|medium|large (medium), theme plain|any|crypt|temple|keep|lair|prison|mine|sewer|library|laboratory|inn|house|spaceship (any), rooms any|1-40 (any), furniture none|some|many|0-60 (none), loops none|some|many|0-20 (some), doors none|some|many|0-60 (some); island: theme plain|fantasy|modern|pirate|dark|wasteland|alien (fantasy), shape island|islands|coast|inland (island), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many|0-200 (some), forest none|some|many|0-800 (some), rivers any|0-12 (any), towns none|some|many|0-30 (some), roads none|some (none), sites none|some|many|0-30 (none); town: theme plain|medieval|desert|snow|modern|colony|ruined (medieval), size small|medium|large (medium), water none|river|coast (river), walls none|some (some), gates any|1-8 (any), quarters any|3-60 (any), houses some|many|0-2000 (many), markets any|0-6 (any), temples any|0-6 (any), castle none|some|0-6 (some), parks any|0-6 (any), fields none|some (some); or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. pins marks places on a map or any other picture, each with a place, text, color, icon, shape and size as in pin_map, and hidden: true for a secret pin that only you see until you reveal it; pin_map and change_map change them later. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts.",
         "tags": [
           "Board"
         ],
@@ -1869,6 +1869,58 @@
                         "type": "string"
                       }
                     }
+                  },
+                  "pins": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "place": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string"
+                        },
+                        "icon": {
+                          "type": "string",
+                          "maxLength": 20000
+                        },
+                        "shape": {
+                          "type": "string",
+                          "enum": [
+                            "pin",
+                            "round",
+                            "square",
+                            "bare"
+                          ]
+                        },
+                        "size": {
+                          "type": "string",
+                          "enum": [
+                            "medium",
+                            "small",
+                            "large"
+                          ]
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "place"
+                      ]
+                    }
+                  },
+                  "map": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {}
                   },
                   "hidden": {
                     "type": "boolean"
@@ -2209,7 +2261,7 @@
       "get": {
         "operationId": "find_place",
         "summary": "Find a place",
-        "description": "Real places by name (q: a town, street or address): name, where it is, lat, lon and the zoom that shows it whole. Only needed when a name could mean several places: image 'map: <place>' looks the place up itself, and 'map: <lat>,<lon>; zoom <zoom>' takes one from here.",
+        "description": "Real places by name (q: a town, street or address; with type moon or mars a crater, sea, plain or mountain there): name, where it is, lat, lon and the zoom that shows it whole. Only needed when a name could mean several places: image 'map: <place>' looks the place up itself, and 'map: <lat>,<lon>; zoom <zoom>' takes one from here.",
         "tags": [
           "Maps"
         ],
@@ -2234,6 +2286,21 @@
               "minLength": 1,
               "maxLength": 200
             }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "streets",
+                "history",
+                "earth",
+                "moon",
+                "mars"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2257,7 +2324,7 @@
       "get": {
         "operationId": "draw_map",
         "summary": "Draw a map",
-        "description": "The map of a real place as an SVG data URL, 4:3, with its credit, without putting it anywhere. map: '<place or lat,lon>; look clear|paper|night; zoom 3-18; no names'. The app's map window calls it; assistants do not need it: they give image 'map: ...' to add_to_board or save_scene.",
+        "description": "A map as an SVG data URL, 4:3, with its credit, without putting it anywhere. map: '<place or lat,lon>; look clear|paper|night; zoom 3-18; no names', or one of the other types as in add_to_board ('mars', 'Whitechapel, London; year 1888', 'dungeon; seed 7'). On a dungeon, island or town the answer's labels are its rooms, towns or quarters, in the order that labels in map names them; colors are the ones it has. rooms are the spots of the rooms, quarters or areas that shown uncovers, in the order of their numbers, and areas their names. plan: true also draws those that shown leaves out, dimmed. The app's map window calls it; assistants do not need it: they give image 'map: ...' to add_to_board or save_scene.",
         "tags": [
           "Maps"
         ],
@@ -2280,7 +2347,288 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 300
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items/{id}/map": {
+      "patch": {
+        "operationId": "change_map",
+        "summary": "Move, zoom or replace a map",
+        "description": "Changes what a map on the board shows, for everyone who sees it: another place in the middle, closer or further, another look. Works on every type of map and on every other picture there (an uploaded or found map of an invented land), pins stay on their spots. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. zoom: 3 (a continent) to 18 (a few houses) on a map of real places, where each step shows half as much; 1 (all of it) to 8 on the Earth from space and the Moon, 7 on Mars; 0 (the whole picture) to 4 on others. look (clear, paper, night) only on street maps, dungeons, islands and towns; names (false leaves names or room numbers out) on all that have them. year (-3000 to 2030, below 0 before Christ) only on a map of type history, zoom 10 to 18. shown (numbers like [1, 2], or 'all') is fog of war on a dungeon, town or island you put there: the others see only those rooms, quarters or areas (on a dungeon also the corridors between them and the first steps of the next) and the pins there; give the whole list again with each one they find. draw_map tells which number is which. tune: sliders for how it looks, on every map and picture: brightness 40 to 160 (usual 100), contrast 40 to 160 (usual 100), saturate 0 to 200 (usual 100), sepia 0 to 100 (usual 0), hue -180 to 180 (usual 0), lettering 60 to 200 (usual 100); lettering is the size of the names on maps that have them. colors: own colours as #rrggbb, or 'usual' for the look's own, by what each type has (streets: water, land, green, buildings, roads, main, text; history: water, land, green, buildings, roads, main, text; dungeon: floor, walls, rock, water, text; island: water, land, mountains, green, buildings, lines, text; town: water, land, green, fields, buildings, roads, walls, lines, text). In an image field the same is 'map: town; brightness 80; color water #3a6ea5'. What is not given stays. map: instead of the rest, another map in its place, as in maps.draw ('dungeon', 'Paris; look night', 'Whitechapel, London; year 1888'): it keeps its spot, size and caption on the board, and its pins only between street maps of any year or on the same dungeon, island or town (same seed); a picture that is not a drawn map can't be replaced. To change one setting of a dungeon, island or town, give map with its type, seed and all settings and labels (get_board has them).",
+        "tags": [
+          "Maps"
+        ],
+        "x-action": "maps.change",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The board item: a picture, map or not"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "map": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "place": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "zoom": {
+                    "type": "number"
+                  },
+                  "look": {
+                    "type": "string"
+                  },
+                  "names": {
+                    "type": "boolean"
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "tune": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "colors": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "shown": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items/{id}/pins": {
+      "post": {
+        "operationId": "pin_map",
+        "summary": "Put a pin on a map",
+        "description": "Marks a place on a map or any other picture on the board, for everyone who sees it (or hidden, for you only), up to 50 on each. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. text: its label, up to 40 characters (a place found by name gives its own when there is none). color: #rrggbb (the board's own are #f5a623, #6fb3ff, #f3ecee, #e5483d, #8fd18f, #c9a7ff, #f6d365, #f4b6c6). icon: what stands on it, a symbol (house, castle, inn, shop, tower, gate, door, stairs, bridge, well, camp, fire, tree, mountain, cave, water, harbour, ship, temple, church, grave, hospital, police, car, plane, rocket, treasure, gold, key, lock, book, potion, magic, crown, person, group, beast, spider, snake, alien, ghost, devil, skull, swords, gun, bomb, danger, poison, clue, eye, question, star, heart, flag, target), up to 3 letters or emoji ('A1', '🐉'), or a small picture of your own: SVG markup you draw, a data URL or an https link to a webp, jpeg or png up to 8 KB; 'none' for a plain pin. shape: pin, round, square, bare (bare: the symbol alone, without a background). size: medium, small, large. pin: the id of a pin already there, to move, rename or change it instead. Answers with the pin and `inView`: false when the map shows another part now (move it with change_map). hidden: true makes it a secret pin that only you see (a trap, a lair); hidden: false with its pin id reveals it when they find it.",
+        "tags": [
+          "Maps"
+        ],
+        "x-action": "maps.pin",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The board item: a picture, map or not"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pin": {
+                    "type": "string"
+                  },
+                  "place": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "shape": {
+                    "type": "string",
+                    "enum": [
+                      "pin",
+                      "round",
+                      "square",
+                      "bare"
+                    ]
+                  },
+                  "size": {
+                    "type": "string",
+                    "enum": [
+                      "medium",
+                      "small",
+                      "large"
+                    ]
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/board/items/{id}/pins/{pin}": {
+      "delete": {
+        "operationId": "unpin_map",
+        "summary": "Take a pin off a map",
+        "description": "Removes one pin, by its id (get_board lists each map's pins).",
+        "tags": [
+          "Maps"
+        ],
+        "x-action": "maps.unpin",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The board item: a picture, map or not"
+            }
+          },
+          {
+            "name": "pin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -4305,7 +4653,7 @@
       "post": {
         "operationId": "add_webhook",
         "summary": "Add a webhook",
-        "description": "Posts the table's public events to an https URL, up to 5 per table. format \"json\" (default) sends {table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format \"discord\" takes a Discord webhook URL and posts a line for rolls, background, music and turns. events: which ones (default all, or those four for Discord). At most 30 posts per hook per minute.",
+        "description": "Posts the table's public events to an https URL, up to 5 per table. format \"json\" (default) sends {table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format \"discord\" takes a Discord webhook URL and posts a line for rolls, background, music, turns and the first person at the table. events: which ones (default all, or those five for Discord). At most 30 posts per hook per minute.",
         "tags": [
           "Webhooks"
         ],
@@ -4570,7 +4918,7 @@
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>' draws its map now) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon' or 'map: island' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -4695,6 +5043,53 @@
                             "source": {
                               "type": "string"
                             }
+                          }
+                        },
+                        "pins": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "place": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": "string"
+                              },
+                              "icon": {
+                                "type": "string",
+                                "maxLength": 20000
+                              },
+                              "shape": {
+                                "type": "string",
+                                "enum": [
+                                  "pin",
+                                  "round",
+                                  "square",
+                                  "bare"
+                                ]
+                              },
+                              "size": {
+                                "type": "string",
+                                "enum": [
+                                  "medium",
+                                  "small",
+                                  "large"
+                                ]
+                              },
+                              "hidden": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "place"
+                            ]
                           }
                         },
                         "hidden": {
