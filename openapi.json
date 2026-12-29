@@ -2844,6 +2844,71 @@
         }
       }
     },
+    "/tables/{table}/people/{peerId}/hidden": {
+      "put": {
+        "operationId": "hide_person",
+        "summary": "Hide a person for me",
+        "description": "Hides a participant for you alone, or shows them again: you no longer see or hear them, nor get their whispers and private handouts. The others notice nothing, and the person is not told.",
+        "tags": [
+          "People"
+        ],
+        "x-action": "people.hide",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "peerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "From get_table (a nickname works too)."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hidden": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "hidden"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tables/{table}/music": {
       "get": {
         "operationId": "get_music",

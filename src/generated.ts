@@ -215,6 +215,11 @@ export type LockTableInput = {
   locked: boolean;
 };
 
+/** What `hidePerson` takes. */
+export type HidePersonInput = {
+  hidden: boolean;
+};
+
 /** What `setMusic` takes. */
 export type SetMusicInput = {
   url?: string;
@@ -1189,6 +1194,15 @@ export class Table {
     return this.call(
       "DELETE",
       `/tables/${encodeURIComponent(this.name)}/people/${encodeURIComponent(peerId)}`,
+    ) as Promise<T>;
+  }
+
+  /** Hide a person for me. Hides a participant for you alone, or shows them again: you no longer see or hear them, nor get their whispers and private handouts. The others notice nothing, and the person is not told. A Control token is needed. */
+  hidePerson<T = unknown>(peerId: string, input: HidePersonInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/people/${encodeURIComponent(peerId)}/hidden`,
+      input,
     ) as Promise<T>;
   }
 
