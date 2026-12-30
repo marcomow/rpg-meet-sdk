@@ -138,12 +138,27 @@ export type AddToBoardInput = {
   pins?: {
     place: string;
     text?: string;
+    note?: string;
+    opens?: string;
     color?: string;
     icon?: string;
     shape?: "pin" | "round" | "square" | "bare";
     size?: "medium" | "small" | "large";
     hidden?: boolean;
   }[];
+  routes?: {
+    through: string[];
+    text?: string;
+    color?: string;
+    dashed?: boolean;
+    hidden?: boolean;
+  }[];
+  scale?: {
+    unit?: "m" | "ft" | "km" | "mi";
+    across?: number;
+    day?: number;
+  };
+  uncovered?: unknown[][];
   map?: Record<string, unknown>;
   hidden?: boolean;
   to?: string;
@@ -196,18 +211,53 @@ export type ChangeMapInput = {
   tune?: Record<string, number>;
   colors?: Record<string, string>;
   shown?: number[] | "all";
+  group?: string;
+  uncover?: unknown[][];
+  cover?: unknown[][];
+  scale?: {
+    unit?: "m" | "ft" | "km" | "mi";
+    across?: number;
+    day?: number;
+  };
+};
+
+/** What `cutPicture` takes. */
+export type CutPictureInput = {
+  w: number;
+  h: number;
+  rim: number;
+  cuts: string[];
 };
 
 /** What `pinMap` takes. */
 export type PinMapInput = {
   pin?: string;
+  add?: true;
   place?: string;
   text?: string;
+  note?: string;
+  opens?: string;
   color?: string;
   icon?: string;
   shape?: "pin" | "round" | "square" | "bare";
   size?: "medium" | "small" | "large";
   hidden?: boolean;
+};
+
+/** What `routeMap` takes. */
+export type RouteMapInput = {
+  route?: string;
+  add?: true;
+  through?: string[];
+  text?: string;
+  color?: string;
+  dashed?: boolean;
+  hidden?: boolean;
+};
+
+/** What `measureMap` takes. */
+export type MeasureMapInput = {
+  through: string;
 };
 
 /** What `lockTable` takes. */
@@ -578,12 +628,27 @@ export type SaveSceneInput = {
     pins?: {
       place: string;
       text?: string;
+      note?: string;
+      opens?: string;
       color?: string;
       icon?: string;
       shape?: "pin" | "round" | "square" | "bare";
       size?: "medium" | "small" | "large";
       hidden?: boolean;
     }[];
+    routes?: {
+      through: string[];
+      text?: string;
+      color?: string;
+      dashed?: boolean;
+      hidden?: boolean;
+    }[];
+    scale?: {
+      unit?: "m" | "ft" | "km" | "mi";
+      across?: number;
+      day?: number;
+    };
+    uncovered?: unknown[][];
     hidden?: boolean;
     to?: string;
   }[];
@@ -1090,7 +1155,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`) as Promise<T>;
   }
 
-  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names, like 'map: Whitechapel, London; look paper; zoom 15; no names'; with a year, 'map: Whitechapel, London; year 1888', the streets and buildings of that year (zoom 10 to 18, drawn by the volunteers of OpenHistoricalMap: some towns are complete, others nearly empty, so look at the picture); 'map: mars', 'map: moon' and 'map: earth' (from space) show those whole, 'map: Gale; type mars; zoom 5' a place there; 'map: dungeon', 'map: island' (also a coast or an inland region) and 'map: town' draw a new invented one, with look, no names, seed <number> (the same seed, the same map), labels <name>, <name> (your own names for its rooms, towns or quarters in order, an empty one stays), shown 1,2 for fog of war (the others see only those rooms, quarters or areas until change_map shows more) and settings, all optional: dungeon: style rooms|caves (rooms), size small|medium|large (medium), theme plain|any|crypt|temple|keep|lair|prison|mine|sewer|library|laboratory|inn|house|spaceship (any), rooms any|1-40 (any), furniture none|some|many|0-60 (none), loops none|some|many|0-20 (some), doors none|some|many|0-60 (some); island: theme plain|fantasy|modern|pirate|dark|wasteland|alien (fantasy), shape island|islands|coast|inland (island), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many|0-200 (some), forest none|some|many|0-800 (some), rivers any|0-12 (any), towns none|some|many|0-30 (some), roads none|some (none), sites none|some|many|0-30 (none); town: theme plain|medieval|desert|snow|modern|colony|ruined (medieval), size small|medium|large (medium), water none|river|coast (river), walls none|some (some), gates any|1-8 (any), quarters any|3-60 (any), houses some|many|0-2000 (many), markets any|0-6 (any), temples any|0-6 (any), castle none|some|0-6 (some), parks any|0-6 (any), fields none|some (some); or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. pins marks places on a map or any other picture, each with a place, text, color, icon, shape and size as in pin_map, and hidden: true for a secret pin that only you see until you reveal it; pin_map and change_map change them later. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
+  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names, like 'map: Whitechapel, London; look paper; zoom 15; no names'; with a year, 'map: Whitechapel, London; year 1888', the streets and buildings of that year (zoom 10 to 18, drawn by the volunteers of OpenHistoricalMap: some towns are complete, others nearly empty, so look at the picture); 'map: mars', 'map: moon' and 'map: earth' (from space) show those whole, 'map: Gale; type mars; zoom 5' a place there; 'map: dungeon', 'map: island' (also a coast or an inland region) and 'map: town' draw a new invented one, with look, no names, seed <number> (the same seed, the same map), labels <name>, <name> (your own names for its rooms, towns or quarters in order, an empty one stays), shown 1,2 for fog of war (the others see only those rooms, quarters or areas until change_map shows more) and settings, all optional; 'map: hex' draws a land of numbered hexes for travelling, where the group's marker stands on one: group 0505 (where it starts, else in a town), shown none for fog of war (the others then see only the hexes around the group, and more each time change_map moves it), paint forest 0505 0506 (sea, plains, forest, hills, mountains, swamp, town or place, as many paints as you like) for your own land. Settings of each: dungeon: style rooms|caves (rooms), size small|medium|large (medium), theme plain|any|crypt|temple|keep|lair|prison|mine|sewer|library|laboratory|inn|house|spaceship (any), rooms any|1-40 (any), furniture none|some|many|0-60 (none), loops none|some|many|0-20 (some), doors none|some|many|0-60 (some); island: theme plain|fantasy|modern|pirate|dark|wasteland|alien (fantasy), shape island|islands|coast|inland (island), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many|0-200 (some), forest none|some|many|0-800 (some), rivers any|0-12 (any), towns none|some|many|0-30 (some), roads none|some (none), sites none|some|many|0-30 (none); town: theme plain|medieval|desert|snow|modern|colony|ruined (medieval), size small|medium|large (medium), water none|river|coast (river), walls none|some (some), gates any|1-8 (any), quarters any|3-60 (any), houses some|many|0-2000 (many), markets any|0-6 (any), temples any|0-6 (any), castle none|some|0-6 (some), parks any|0-6 (any), fields none|some (some); hex: theme plain|fantasy|modern|pirate|dark|wasteland|alien (plain), shape island|islands|coast|inland (island), across any|10-30 (any), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many (some), forest none|some|many (some), towns none|some|many|0-30 (some), sites none|some|many|0-30 (some), roads none|some (some), sight own|near|far (near); or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. pins marks places on a map or any other picture, each with a place, text, note (more to read when it is tapped), opens (another picture on the board it leads to, by id or caption), color, icon, shape and size as in pin_map, and hidden: true for a secret pin that only you see until you reveal it; pin_map and change_map change them later. routes draws ways on it, each through 2 or more places, with text, color, dashed and hidden as in route_map; scale says how distances are told there, as in change_map. uncovered puts a picture that is not a drawn map (the GM's own map) under fog of war from the start: the parts the others see, each [left, top, right, bottom] in percent, [] for none yet; change_map uncovers more. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
   addToBoard<T = unknown>(input: AddToBoardInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
@@ -1135,12 +1200,12 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/places`, input) as Promise<T>;
   }
 
-  /** Draw a map. A map as an SVG data URL, 4:3, with its credit, without putting it anywhere. map: '<place or lat,lon>; look clear|paper|night; zoom 3-18; no names', or one of the other types as in add_to_board ('mars', 'Whitechapel, London; year 1888', 'dungeon; seed 7'). On a dungeon, island or town the answer's labels are its rooms, towns or quarters, in the order that labels in map names them; colors are the ones it has. rooms are the spots of the rooms, quarters or areas that shown uncovers, in the order of their numbers, and areas their names. plan: true also draws those that shown leaves out, dimmed. The app's map window calls it; assistants do not need it: they give image 'map: ...' to add_to_board or save_scene. A Read token is enough. */
+  /** Draw a map. A map as an SVG data URL, 4:3, with its credit, without putting it anywhere. map: '<place or lat,lon>; look clear|paper|night; zoom 3-18; no names', or one of the other types as in add_to_board ('mars', 'Whitechapel, London; year 1888', 'dungeon; seed 7'). On a dungeon, island, town or hex map the answer's labels are its rooms, towns or quarters, in the order that labels in map names them; colors are the ones it has. rooms are the spots of the rooms, quarters or areas that shown uncovers, in the order of their numbers, and areas their names; on a hex map hexes instead lists the hexes of each terrain by the number printed on them, and map says where the group starts. plan: true also draws those that shown leaves out, dimmed. The app's map window calls it; assistants do not need it: they give image 'map: ...' to add_to_board or save_scene. A Read token is enough. */
   drawMap<T = unknown>(input: DrawMapInput): Promise<T> {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/map`, input) as Promise<T>;
   }
 
-  /** Move, zoom or replace a map. Changes what a map on the board shows, for everyone who sees it: another place in the middle, closer or further, another look. Works on every type of map and on every other picture there (an uploaded or found map of an invented land), pins stay on their spots. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. zoom: 3 (a continent) to 18 (a few houses) on a map of real places, where each step shows half as much; 1 (all of it) to 8 on the Earth from space and the Moon, 7 on Mars; 0 (the whole picture) to 4 on others. look (clear, paper, night) only on street maps, dungeons, islands and towns; names (false leaves names or room numbers out) on all that have them. year (-3000 to 2030, below 0 before Christ) only on a map of type history, zoom 10 to 18. shown (numbers like [1, 2], or 'all') is fog of war on a dungeon, town or island you put there: the others see only those rooms, quarters or areas (on a dungeon also the corridors between them and the first steps of the next) and the pins there; give the whole list again with each one they find. draw_map tells which number is which. tune: sliders for how it looks, on every map and picture: brightness 40 to 160 (usual 100), contrast 40 to 160 (usual 100), saturate 0 to 200 (usual 100), sepia 0 to 100 (usual 0), hue -180 to 180 (usual 0), lettering 60 to 200 (usual 100); lettering is the size of the names on maps that have them. colors: own colours as #rrggbb, or 'usual' for the look's own, by what each type has (streets: water, land, green, buildings, roads, main, text; history: water, land, green, buildings, roads, main, text; dungeon: floor, walls, rock, water, text; island: water, land, mountains, green, buildings, lines, text; town: water, land, green, fields, buildings, roads, walls, lines, text). In an image field the same is 'map: town; brightness 80; color water #3a6ea5'. What is not given stays. map: instead of the rest, another map in its place, as in maps.draw ('dungeon', 'Paris; look night', 'Whitechapel, London; year 1888'): it keeps its spot, size and caption on the board, and its pins only between street maps of any year or on the same dungeon, island or town (same seed); a picture that is not a drawn map can't be replaced. To change one setting of a dungeon, island or town, give map with its type, seed and all settings and labels (get_board has them). A Control token is needed. */
+  /** Move, zoom or replace a map. Changes what a map on the board shows, for everyone who sees it: another place in the middle, closer or further, another look. Works on every type of map and on every other picture there (an uploaded or found map of an invented land), pins stay on their spots. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on a hex map the number printed on a hex ('0505') or a name, on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. zoom: 3 (a continent) to 18 (a few houses) on a map of real places, where each step shows half as much; 1 (all of it) to 8 on the Earth from space and the Moon, 7 on Mars; 0 (the whole picture) to 4 on others. look (clear, paper, night) only on street maps, dungeons, islands, towns and hex maps; names (false leaves names or room numbers out) on all that have them. year (-3000 to 2030, below 0 before Christ) only on a map of type history, zoom 10 to 18. shown (numbers like [1, 2], or 'all') is fog of war on a dungeon, town or island you put there: the others see only those rooms, quarters or areas (on a dungeon also the corridors between them and the first steps of the next) and the pins there; give the whole list again with each one they find. draw_map tells which number is which. On a hex map the numbers are those printed on the hexes (505 for 0505), and group moves the group's marker there: '0505' or a name on the map; under fog of war what it sees from there is then shown too, so shown is only for what they learn otherwise. Only who put the map there moves the group while part of it is hidden, else anyone. On any other picture you put there (the GM's own map) uncover and cover do it: parts as [left, top, right, bottom] in percent, like uncover [[0, 0, 30, 25]], in steps of 5; the others get a picture without the covered parts and their pins. The first uncover covers all the rest, uncover [] everything; shown 'all' ends it. Your app must be open at the table once after the start, it cuts the picture (`uncut` in get_board until then: the others see it all covered). tune: sliders for how it looks, on every map and picture: brightness 40 to 160 (usual 100), contrast 40 to 160 (usual 100), saturate 0 to 200 (usual 100), sepia 0 to 100 (usual 0), hue -180 to 180 (usual 0), lettering 60 to 200 (usual 100); lettering is the size of the names on maps that have them. colors: own colours as #rrggbb, or 'usual' for the look's own, by what each type has (streets: water, land, green, buildings, roads, main, text; history: water, land, green, buildings, roads, main, text; dungeon: floor, walls, rock, water, text; island: water, land, mountains, green, buildings, lines, text; town: water, land, green, fields, buildings, roads, walls, lines, text; hex: water, land, mountains, green, buildings, lines, text). In an image field the same is 'map: town; brightness 80; color water #3a6ea5'. scale: how distances are told on it, for route_map and measure_map: unit (m, ft, km, mi; km when nothing is said), across (how wide the whole map is in that unit, only on dungeons, islands, towns, hex maps and pictures: a map of a real place has its size), day (how far the group gets in a day, for travel times); 0 takes across or day off. What is not given stays. map: instead of the rest, another map in its place, as in maps.draw ('dungeon', 'Paris; look night', 'Whitechapel, London; year 1888'): it keeps its spot, size and caption on the board, and its pins, routes and scale only between street maps of any year or on the same dungeon, island, town or hex map (same seed); a picture that is not a drawn map can't be replaced. To change one setting of a dungeon, island, town or hex map, give map with its type, seed and all settings and labels (get_board has them), on a hex map also its shown, group and paint. A Control token is needed. */
   changeMap<T = unknown>(id: string, input?: ChangeMapInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1149,7 +1214,24 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Put a pin on a map. Marks a place on a map or any other picture on the board, for everyone who sees it (or hidden, for you only), up to 50 on each. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. text: its label, up to 40 characters (a place found by name gives its own when there is none). color: #rrggbb (the board's own are #f5a623, #6fb3ff, #f3ecee, #e5483d, #8fd18f, #c9a7ff, #f6d365, #f4b6c6). icon: what stands on it, a symbol (house, castle, inn, shop, tower, gate, door, stairs, bridge, well, camp, fire, tree, mountain, cave, water, harbour, ship, temple, church, grave, hospital, police, car, plane, rocket, treasure, gold, key, lock, book, potion, magic, crown, person, group, beast, spider, snake, alien, ghost, devil, skull, swords, gun, bomb, danger, poison, clue, eye, question, star, heart, flag, target), up to 3 letters or emoji ('A1', '🐉'), or a small picture of your own: SVG markup you draw, a data URL or an https link to a webp, jpeg or png up to 8 KB; 'none' for a plain pin. shape: pin, round, square, bare (bare: the symbol alone, without a background). size: medium, small, large. pin: the id of a pin already there, to move, rename or change it instead. Answers with the pin and `inView`: false when the map shows another part now (move it with change_map). hidden: true makes it a secret pin that only you see (a trap, a lair); hidden: false with its pin id reveals it when they find it. A Control token is needed. */
+  /** Get a covered picture whole. The whole of a picture you put under fog of war, as a data URL. The app calls it; assistants do not need it. A Read token is enough. */
+  getWholePicture<T = unknown>(id: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/whole`,
+    ) as Promise<T>;
+  }
+
+  /** Cut a covered picture. The squares of a picture you put under fog of war, row by row, each a small picture with rim pixels of its neighbours around it, of a picture w by h. The app calls it by itself; assistants do not need it. A Control token is needed. */
+  cutPicture<T = unknown>(id: string, input: CutPictureInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/cut`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Put a pin on a map. Marks a place on a map or any other picture on the board, for everyone who sees it (or hidden, for you only), up to 50 on each. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on a hex map the number printed on a hex ('0505') or a name, on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. text: its label, up to 40 characters (a place found by name gives its own when there is none). note: more to read, up to 1000 characters with line breaks, shown to whoever taps the pin (everyone who sees the pin can read it); '' takes it off. opens: another picture on the board that the pin leads to, by its id or caption (from a region to the town to the dungeon under it), '' takes it off; while that picture is hidden, only those who see it get the link. color: #rrggbb (the board's own are #f5a623, #6fb3ff, #f3ecee, #e5483d, #8fd18f, #c9a7ff, #f6d365, #f4b6c6). icon: what stands on it, a symbol (house, castle, inn, shop, tower, gate, door, stairs, bridge, well, camp, fire, tree, mountain, cave, water, harbour, ship, temple, church, grave, hospital, police, car, plane, rocket, treasure, gold, key, lock, book, potion, magic, crown, person, group, beast, spider, snake, alien, ghost, devil, skull, swords, gun, bomb, danger, poison, clue, eye, question, star, heart, flag, target), up to 3 letters or emoji ('A1', '🐉'), or a small picture of your own: SVG markup you draw, a data URL or an https link to a webp, jpeg or png up to 8 KB; 'none' for a plain pin. shape: pin, round, square, bare (bare: the symbol alone, without a background). size: medium, small, large. pin: the id of a pin already there, to move, rename or change it instead; with add: true an id of your own for a new pin, so that sending it again does not put a second one there. Answers with the pin and `inView`: false when the map shows another part now (move it with change_map). hidden: true makes it a secret pin that only you see (a trap, a lair); hidden: false with its pin id reveals it when they find it. A Control token is needed. */
   pinMap<T = unknown>(id: string, input?: PinMapInput): Promise<T> {
     return this.call(
       "POST",
@@ -1165,6 +1247,34 @@ export class Table {
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/pins/${
         encodeURIComponent(pin)
       }`,
+    ) as Promise<T>;
+  }
+
+  /** Draw a route on a map. Draws a way on a map or any other picture on the board, straight from place to place, for everyone who sees it (or hidden, for you only); it stays on its places when the map moves or zooms. Up to 20 on each. through: 2 to 50 places in order, each as place in pin_map; add places between them to follow a road or a river. text: its name, up to 40 characters. color: #rrggbb. dashed: true for a dashed line. route: the id of a route already there, to change it instead; with add: true an id of your own for a new one, so that sending it again does not draw a second one. hidden: true makes it a secret route that only you see; hidden: false with its id reveals it. On a map under fog of war the others see it only as far as the map is shown. Answers with the route and its distance, unit and days, when the map has a scale (see change_map). A Control token is needed. */
+  routeMap<T = unknown>(id: string, input?: RouteMapInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/routes`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Take a route off a map. Removes one route, by its id (get_board lists each map's routes). A Control token is needed. */
+  unrouteMap<T = unknown>(id: string, route: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/routes/${
+        encodeURIComponent(route)
+      }`,
+    ) as Promise<T>;
+  }
+
+  /** Measure a distance on a map. How far it is from place to place on a map or picture on the board, without drawing anything: distance, unit and, when the map says how far the group gets in a day, days. through: 2 or more places in order with semicolons between them ('Riga; Sigulda; 57.31,25.27'), each as place in pin_map. Straight between them, it does not follow roads. True distances on maps of real places, the Moon and Mars; others need a scale first (change_map). A Read token is enough. */
+  measureMap<T = unknown>(id: string, input: MeasureMapInput): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/measure`,
+      input,
     ) as Promise<T>;
   }
 
@@ -1267,7 +1377,7 @@ export class Table {
     return this.call("PATCH", `/tables/${encodeURIComponent(this.name)}/me/look`, input) as Promise<T>;
   }
 
-  /** Change a stat. One stat on your tile by label (HP): a new value, or a delta added to its number ("12/20" with delta -5 becomes "7/20"). A new label is added when a value is given. A Control token is needed. */
+  /** Change a stat. One stat on your tile by label (HP): a new value, or a delta added to its number ("12/20" with delta -5 becomes "7/20"). A new label is added when a value is given, and the stats then show on your tile. A Control token is needed. */
   changeStat<T = unknown>(label: string, input?: ChangeStatInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1343,7 +1453,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon' or 'map: island' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
