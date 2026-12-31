@@ -3,7 +3,7 @@
   "info": {
     "title": "RPG Meet API",
     "version": "1",
-    "description": "Act at an RPG Meet table you own or have sat at. Make a token in the app's account sheet. 120 requests a minute per token."
+    "description": "Act at an RPG Meet table you own or have sat at. Make a token in the app's account sheet. 300 calls a minute per account; past that a call answers 429 with Retry-After."
   },
   "servers": [
     {
@@ -198,7 +198,7 @@
       "get": {
         "operationId": "list_games",
         "summary": "List the games",
-        "description": "The games a table can be set to, each with a subtitle (its edition, dice or what it is compatible with) and its character sheet template (null: genericSheet). No token needed.",
+        "description": "The games a table can be set to, each with a subtitle (its edition, dice or what it is compatible with), its group in the app's list and its character sheet template (null: genericSheet). No token needed.",
         "tags": [
           "Games"
         ],
@@ -244,6 +244,52 @@
           }
         },
         "security": []
+      }
+    },
+    "/tables/{table}/events": {
+      "get": {
+        "operationId": "live_events",
+        "summary": "Listen to live events",
+        "description": "A WebSocket (wss://) that tells your tool what happens at the table as it happens. A Read token is enough: send it in the Authorization header, or from a browser as a protocol, new WebSocket(url, [\"rpgmeet.v1\", token]). Only personal tokens (rpgm_...) work.\n\nEach message is {\"v\": 1, \"table\", \"event\", \"data\", \"at\"}, the same as a JSON webhook's body, with \"at\" in epoch milliseconds. The first one is \"connected\": \"data.people\" is who is at the table, and \"data.state\" holds, under each event's name, the data it would carry now. New events and fields can be added, so ignore those you do not know.\n\nListening does not count as a person at the table and uses no video time. Listeners only listen: anything you send but the text \"ping\" (answered \"pong\") closes the connection. One person can have 5 connections to a table, a table 20.\n\nWhen a connection closes, connect again after a few seconds, longer each time. Do not after 4002 (you sent something), 4003 (you opened one more than your limit, and this was the oldest), 4004 (the table is gone), 4005 (the token was removed or has expired) or 4006 (you were removed from the table).\n\nHidden rolls and board items, handouts, cards in hand, saved scenes, lines and veils and the pause button are never sent. Pictures arrive as true.\n\nEvents:\n\n- roll.created: a roll everyone sees: `by.nickname`, `dice`, and `total` when it adds up. A die's `values` are what it reads; `faces` count from 0, so 19 is the 20 of a d20. `text` is the roll in a line (`2d6+3: 11`).\n- background.changed: `id`, and `image: true` when it is a custom picture.\n- music.changed: `media` (null: none), `playing`, `position` in seconds at the time `at`, `by`.\n- initiative.changed: `entries`, `turn` (the id of the entry whose turn it is), `round`.\n- spotlight.changed: `peerId`, or null.\n- board.changed: what was added (`items`), changed (`patch`), removed (`removed`) or shown large (`show`).\n- person.changed: a name, character or look: `peerId`, `nickname`, `character`, `look`.\n- deck.changed: the shared decks' counts, never their cards.\n- table.opened: the first person came in: `nickname`, `url`.\n- table.closed: the last person left. A lost connection can cause it too: wait a minute before you act on it.\n- person.joined: `peerId`, `nickname`, `character`.\n- person.left: the same. A lost connection is a person who left, then joined with a new `peerId`.\n- sounds.changed: `ambience`: the ids of the loops that play now, `own`: the table's own sounds.\n- sound.played: one sound effect, once: `id`, `by`.\n- trackers.changed: `trackers`: clocks, tokens and timers; a running timer has `endsAt`.\n- nextSession.changed: the poll or the next session, or null.\n- gamesets.changed: `gamesets`, `open` (the id of the open one), and `opened` when someone switched.",
+        "tags": [
+          "Live events"
+        ],
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "events",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Only these, separated by commas; all without it"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Connected"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/tables/{table}": {
@@ -5186,7 +5232,7 @@
       "post": {
         "operationId": "add_webhook",
         "summary": "Add a webhook",
-        "description": "Posts the table's public events to an https URL, up to 5 per table. format \"json\" (default) sends {table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format \"discord\" takes a Discord webhook URL and posts a line for rolls, background, music, turns and the first person at the table. events: which ones (default all, or those five for Discord). At most 30 posts per hook per minute.",
+        "description": "Posts the table's public events to an https URL, up to 5 per table. format \"json\" (default) sends {v, table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format \"discord\" takes a Discord webhook URL and posts a line for rolls, background, music, turns and the first person at the table. events: which ones (default all, or those five for Discord). At most 120 posts a minute per webhook, 30 for Discord. A program that can hold a WebSocket open gets the same events from GET /api/v1/tables/{table}/events instead.",
         "tags": [
           "Webhooks"
         ],
@@ -5216,7 +5262,7 @@
                   },
                   "events": {
                     "minItems": 1,
-                    "maxItems": 9,
+                    "maxItems": 17,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -5229,7 +5275,15 @@
                         "board.changed",
                         "person.changed",
                         "deck.changed",
-                        "table.opened"
+                        "table.opened",
+                        "table.closed",
+                        "person.joined",
+                        "person.left",
+                        "sounds.changed",
+                        "sound.played",
+                        "trackers.changed",
+                        "nextSession.changed",
+                        "gamesets.changed"
                       ]
                     }
                   },
@@ -5451,7 +5505,7 @@
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running) and party (the open game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -5796,6 +5850,93 @@
                     "minLength": 1,
                     "maxLength": 80
                   },
+                  "investigation": {
+                    "type": "object",
+                    "properties": {
+                      "case": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "lang": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "fr",
+                          "it",
+                          "lv",
+                          "es",
+                          "pt",
+                          "ua"
+                        ]
+                      },
+                      "split": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "case"
+                    ]
+                  },
+                  "errands": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "room",
+                          "call",
+                          "session"
+                        ]
+                      },
+                      "minutes": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 1440
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "party": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "explain",
+                          "draw",
+                          "mime",
+                          "who",
+                          "rounds",
+                          "categories",
+                          "define",
+                          "pass",
+                          "clue",
+                          "odd",
+                          "mind",
+                          "quiz",
+                          "bluff",
+                          "grid",
+                          "said",
+                          "truths",
+                          "likely",
+                          "closest",
+                          "line",
+                          "tune"
+                        ]
+                      },
+                      "quiz": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
                   "now": {
                     "minItems": 1,
                     "type": "array",
@@ -5810,7 +5951,10 @@
                         "trackers",
                         "initiative",
                         "characters",
-                        "story"
+                        "story",
+                        "investigation",
+                        "errands",
+                        "party"
                       ]
                     }
                   }
@@ -5838,7 +5982,7 @@
       "patch": {
         "operationId": "change_scene",
         "summary": "Change a saved scene",
-        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters and story, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
+        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands and party, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
         "tags": [
           "Saved scenes"
         ],
@@ -5895,7 +6039,10 @@
                         "trackers",
                         "initiative",
                         "characters",
-                        "story"
+                        "story",
+                        "investigation",
+                        "errands",
+                        "party"
                       ]
                     }
                   }
@@ -5972,7 +6119,7 @@
       "post": {
         "operationId": "apply_scene",
         "summary": "Play a saved scene",
-        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, and its gamebook story. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
+        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
         "tags": [
           "Saved scenes"
         ],
@@ -9063,6 +9210,3619 @@
                     "type": "boolean"
                   }
                 }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation": {
+      "get": {
+        "operationId": "get_investigation",
+        "summary": "Look at the investigation",
+        "description": "The crime cases this gameset can play (`own`: written for this table, with how many people and places are in it, and `problems` while it is a draft; `started`: left in the middle, `right`: closed with so many right answers) and open: the case on the table as your detective knows it. It has the place you are at, who is there to talk to, the topics to ask about, the other places and who is where, the clock (minutes since midnight) and minutes left, the clues, what was said that you have heard (notes), the closing questions with everyone's votes, and end once the case is closed. The solution is not in it before that. people here are characters; here, by and votes are players (peerIds, names in get_table).",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "close_investigation",
+        "summary": "Put the case away",
+        "description": "Takes the open case off everyone's screen. How far the group got is kept for next time.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.close",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/open": {
+      "post": {
+        "operationId": "open_investigation",
+        "summary": "Open a case",
+        "description": "Puts a crime case on everyone's screen, where the group left it. case: its id as get_investigation lists it, which for one written for the table (save_investigation_case) is its name. A closed one opens at its end, with what really happened. restart: true starts it over for everyone and clears the notebook, the answers and that end: ask the players first. It needs no game master. lang: the language to play a case of the app in (ua is Ukrainian); one written for the table has its own. split: whether players may go to different places (true unless set); false keeps the group together, and changing it in the middle of a case is fine. An open gamebook story is put away.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "fr",
+                      "it",
+                      "lv",
+                      "es",
+                      "pt",
+                      "ua"
+                    ]
+                  },
+                  "split": {
+                    "type": "boolean"
+                  },
+                  "restart": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "case"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/go": {
+      "post": {
+        "operationId": "go_in_investigation",
+        "summary": "Go to another place in the case",
+        "description": "Takes you and everyone who is with you to another place of the case (its id), which costs time. alone: true goes without them, where the case allows splitting up; what each of you hears then reaches the others when they tell it, or when they leave that place. People at the same place always share the clock and hear the same. from: where you were when you decided, so that a group that moved in the meantime is not moved twice. Leave playing to the players unless they ask you.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.go",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "place": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "alone": {
+                    "type": "boolean"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "place"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/ask": {
+      "post": {
+        "operationId": "ask_in_investigation",
+        "summary": "Question someone in the case",
+        "description": "Asks a character at your place about a topic: night (what they did last night), another character's id, or the id of a clue the group has. Everyone at the same place hears the answer. A new question costs time; one you know the answer to costs nothing.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.ask",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "person": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "topic": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "person",
+                  "topic"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/search": {
+      "post": {
+        "operationId": "search_in_investigation",
+        "summary": "Search the place",
+        "description": "Starts a search of your place, which costs time. In the app you then see the place for 20 seconds and describe it to the others at that place, who see only a list of its things. Then take up to 3 of them with take_in_investigation.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.search",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/take": {
+      "post": {
+        "operationId": "take_in_investigation",
+        "summary": "Take things to examine",
+        "description": "Which things of the searched place the people there take, up to 3 (ids from look.things): add or remove one, which keeps what others choose at the same moment, or give things, the whole list in place of the one before. done: true examines them, and the clues among them reach every player.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.take",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "things": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    }
+                  },
+                  "add": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "remove": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "done": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/hint": {
+      "post": {
+        "operationId": "hint_in_investigation",
+        "summary": "Get a hint for the case",
+        "description": "A hint for everyone about something the group has missed. It costs time, so ask the players first.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.hint",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/answer": {
+      "put": {
+        "operationId": "answer_in_investigation",
+        "summary": "Answer a closing question",
+        "description": "Your own answer to one of the closing questions: question and answer are their places in the lists (0 is the first), null takes it back. It counts for you, the caller, only.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.answer",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "answer": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "question",
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/solve": {
+      "post": {
+        "operationId": "solve_investigation",
+        "summary": "Close the case",
+        "description": "Closes the case with the answers that have the most votes, and shows everyone what really happened. This ends it. While someone has not answered every question only the one who opened the case can (anyone, if they are away). Tied votes are refused: the group talks it over.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.solve",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/cases/{name}": {
+      "put": {
+        "operationId": "save_investigation_case",
+        "summary": "Write a crime case",
+        "description": "Writes a crime case that the group solves in the investigation game, without a GM. Invent the crime, the people and the text; take nothing from published games or books, and use no real people. Work out first what really happened, then what each person knows, hides or gets wrong, then the proof. name: its title. lang: the language you write in (\"en\", \"it\"). intro: up to 4 paragraphs that everyone reads. time: start and end of the day as \"15:00\", and the minutes that travel (20), ask (5), search (10) and hint (10) take; the group cannot act once end has come. night: the name of the topic everyone is asked about, such as \"Last night\". ids are lowercase letters, digits and -. places (4 to 6 are good, up to 8): the group starts at the first; name, line (what one sees on arriving), people (ids of who is there; nobody moves), and to make a place searchable: things (6 to 8, id and name; a thing with the id of a clue is that clue, the others lead nowhere; mix the clues in) and look, what the one who searches reads for 20 seconds and describes to the others from memory: 40 to 70 words that mention the clues without pointing at them. image: a picture of the place (a link, \"find: words\" for a free one, or SVG), up to 1 MB, kept until you send another or null. people (5 or 6 are good, up to 12): name and who (a few words, no secrets); the victim is one too, at no place, so that others can be asked about them. say: their answers by topic, 1 to 3 sentences in their own voice: \"night\", the id of another person, or the id of a clue they are shown; otherwise: their answer to every topic not in say. gives: by topic, the clue that this answer brings. clues: name and text (what the group reads, not what it means). hints: text and until, in the order they are given: a hint is given while not all in until is known. until and of hold clue ids, or \"person:topic\" for an answer that was heard. noHint: when there is nothing left to point at. questions: 3 to 5 that close the case, with answers, right (the place of the right one, 0 is the first) and culprit: true on the one that asks who did it. endings: solved (all right), culprit (that one right) and wrong. truth: what really happened, as when and text. proof: 4 to 8 facts that show it, each with of and need (how many of them are enough, 1 unless set). The app checks that a group that stays together can find all the proof in time, and refuses the case with what to fix if not; `minutes` says how long that takes at best: leave a quarter of the time or more for wrong turns. draft: true saves it anyway, not playable until it is whole. add: true changes a saved case: places, people and clues with a known id replace that one, new ones join, and any other part you give replaces the old one; write a long case in 2 to 4 parts this way, as a draft until the last. Without add a case of that name is replaced; undo brings it back. `restarted`: a group was in the middle of it and has to begin again, as more than the words changed. Up to 20 cases a gameset. Then tell the person its name and how big it is, nothing of who did it or how, as they will want to play it; open it with open_investigation when they are ready.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.save",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "add": {
+                    "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "boolean"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+                  },
+                  "intro": {
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 800
+                    }
+                  },
+                  "time": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "end": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "travel": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 120
+                      },
+                      "ask": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 120
+                      },
+                      "search": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 120
+                      },
+                      "hint": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 120
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "night": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "places": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "line": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        },
+                        "people": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                          }
+                        },
+                        "things": {
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "look": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        },
+                        "image": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "line"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "people": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "who": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "say": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 40
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 800
+                          }
+                        },
+                        "otherwise": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        },
+                        "gives": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 40
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "who"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "clues": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,30}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "hints": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        },
+                        "until": {
+                          "minItems": 1,
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 70
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "until"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "noHint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 800
+                  },
+                  "questions": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "answers": {
+                          "minItems": 2,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "right": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "culprit": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "answers",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "endings": {
+                    "type": "object",
+                    "properties": {
+                      "solved": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 800
+                      },
+                      "culprit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 800
+                      },
+                      "wrong": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 800
+                      }
+                    },
+                    "required": [
+                      "solved",
+                      "culprit",
+                      "wrong"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "truth": {
+                    "minItems": 1,
+                    "maxItems": 15,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "when": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        }
+                      },
+                      "required": [
+                        "when",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "proof": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 800
+                        },
+                        "of": {
+                          "minItems": 1,
+                          "maxItems": 12,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 70
+                          }
+                        },
+                        "need": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "of"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_investigation_case",
+        "summary": "Read a whole written case",
+        "description": "A case written for this table, whole, with who did it: read it only to change it, and tell a person who will play it nothing of what is in it. The parts are those of save_investigation_case; picture on a place is the id of its image. The app's own cases cannot be read.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.read",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_investigation_case",
+        "summary": "Remove a written case",
+        "description": "Removes a case written for this table, with how far the group got in it. undo brings the case back, not the group's place.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.remove",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/investigation/cases/{name}/pictures/{picture}": {
+      "get": {
+        "operationId": "get_investigation_picture",
+        "summary": "Get a case's picture",
+        "description": "One picture of a written case as a data URL, by the id a place gives as picture. The app calls it; assistants do not need it.",
+        "tags": [
+          "Investigation"
+        ],
+        "x-action": "investigation.picture",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "picture",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo": {
+      "get": {
+        "operationId": "get_bingo",
+        "summary": "Look at the bingo game",
+        "description": "The open tombola or bingo game as the caller sees it: the numbers drawn in order, your cards (rows of numbers, 0 is an empty or free square) and the numbers you covered, who plays with how many cards, how many there are of each prize (counts; 1 where it says nothing), the ones won and the ones that can be called now. lead: you draw the numbers. kept: a game that was put away in the middle. Players are peerIds (names in get_table); an empty one has left.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "close_bingo",
+        "summary": "Put the bingo game away",
+        "description": "Takes the game off everyone's screen. It is kept to go on with.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.close",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/open": {
+      "post": {
+        "operationId": "open_bingo",
+        "summary": "Open tombola or bingo",
+        "description": "Puts a game on everyone's screen: tombola (90 numbers; prizes for two, three, four and five in a row, then the full card) or bingo (75 numbers; a line, then the full card). A game left in the middle goes on, unless restart is true. You draw the numbers. In a new game after another, players keep as many cards, with new numbers. There are no stakes: it is only for fun. An open gamebook story or investigation is put away.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "tombola",
+                      "bingo"
+                    ]
+                  },
+                  "restart": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/cards": {
+      "put": {
+        "operationId": "take_bingo_cards",
+        "summary": "Take bingo cards",
+        "description": "Gives you, the caller, this many new cards in place of the ones you have (tombola up to 6, bingo up to 4; 0 to only watch). Once numbers are drawn, only someone without cards can take them.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.cards",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cards": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6
+                  }
+                },
+                "required": [
+                  "cards"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/prizes": {
+      "put": {
+        "operationId": "set_bingo_prizes",
+        "summary": "Set the bingo prizes",
+        "description": "How many there are of each prize, from 0 to 5: two, three, four, five and full in tombola, line and full in bingo (at least one full). The ones you leave out stay as they are; a new game has one of each. All of one kind are won before the next kind, and a row wins the same kind only once. Only whoever opened the game can, before the first number.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.prizes",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "two": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "three": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "four": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "five": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "full": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/theme": {
+      "put": {
+        "operationId": "set_bingo_board",
+        "summary": "Choose the tombola board",
+        "description": "How the tombola board and its number tokens look for everyone: classic (cardboard and wood), majolica (blue and yellow), christmas (green, red and gold) or night (dark). Only whoever opened the game can, at any time. A new game keeps it.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.theme",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "classic",
+                      "majolica",
+                      "christmas",
+                      "night"
+                    ]
+                  }
+                },
+                "required": [
+                  "theme"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/draw": {
+      "post": {
+        "operationId": "draw_bingo_number",
+        "summary": "Draw a bingo number",
+        "description": "Draws the next number for everyone. Only whoever opened the game can (anyone, if they are away). Give players time to cover it and call before the next one: draw one at a time, when asked. It works without cards in the app too, for a group with paper cards. after: how many numbers were out when you decided, so that the same number is not drawn twice.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.draw",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/cover": {
+      "put": {
+        "operationId": "cover_bingo_number",
+        "summary": "Cover a number on your bingo cards",
+        "description": "Covers a drawn number on your own cards (on: false takes the cover off). auto: true covers every drawn number for you from now on. Prizes go by the numbers drawn, covered or not.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.cover",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90
+                  },
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "auto": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/bingo/call": {
+      "post": {
+        "operationId": "call_bingo_prize",
+        "summary": "Call a bingo prize",
+        "description": "Calls a prize on your own cards, one of the prizes get_bingo lists. The table checks it and tells everyone. Until the next number, others who have it too can call it and share it. Only call when the player asks you to: noticing it is their game.",
+        "tags": [
+          "Tombola and bingo"
+        ],
+        "x-action": "bingo.call",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prize": {
+                    "type": "string",
+                    "enum": [
+                      "two",
+                      "three",
+                      "four",
+                      "five",
+                      "full",
+                      "line"
+                    ]
+                  }
+                },
+                "required": [
+                  "prize"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social": {
+      "get": {
+        "operationId": "get_hidden_role_game",
+        "summary": "Look at the hidden role game",
+        "description": "The open hidden role game as the caller may see it: the stage, the players by seat, the caller's own seat and role, what they know about others (known: few is the wolves' or conspirators' side, many everyone else), what they are asked now (ask, with the seats to choose from), and what happened so far (notes). Roles are secret: tell the caller theirs only when they ask, and never put it on the board, in a roll or anywhere others can see.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "close_hidden_role_game",
+        "summary": "Put the hidden role game away",
+        "description": "Takes the game off everyone's screen. It is kept to go on with.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.close",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "set_hidden_roles",
+        "summary": "Choose the roles in the game",
+        "description": "Before the deal, by whoever opened the game. extras: the special roles to play with, all of them (werewolves: seer, guardian, hunter, medium, twin, cursed; mafia: detective, doctor, avenger, boss; court: chaplain, shadow, stranger; agents has none). Without it the game picks by the number of players. reveal: whether the role of who goes out is shown to all.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extras": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "werewolf",
+                        "villager",
+                        "seer",
+                        "guardian",
+                        "hunter",
+                        "medium",
+                        "twin",
+                        "cursed",
+                        "mafioso",
+                        "boss",
+                        "citizen",
+                        "detective",
+                        "doctor",
+                        "avenger",
+                        "double",
+                        "agent",
+                        "dagger",
+                        "conspirator",
+                        "shadow",
+                        "stranger",
+                        "courtier",
+                        "spymaster",
+                        "chaplain"
+                      ]
+                    }
+                  },
+                  "reveal": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social/open": {
+      "post": {
+        "operationId": "open_hidden_role_game",
+        "summary": "Open a hidden role game",
+        "description": "Puts a game on everyone's screen, in its lobby: werewolves or mafia (nights and votes, 5 to 20 players), agents (Double agents: five missions, 5 to 12) or court (Plot at court: missions with special roles, 5 to 12). The table is the narrator, so everyone can play. A game left in the middle goes on, unless restart is true. An open story, investigation or bingo game is put away.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "werewolves",
+                      "mafia",
+                      "agents",
+                      "court"
+                    ]
+                  },
+                  "restart": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social/watching": {
+      "put": {
+        "operationId": "watch_hidden_role_game",
+        "summary": "Watch or play the hidden role game",
+        "description": "Before the deal: whether the caller only watches. Everyone at the table plays unless they say so.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.watch",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "watching": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "watching"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social/deal": {
+      "post": {
+        "operationId": "deal_hidden_roles",
+        "summary": "Deal the hidden roles",
+        "description": "Gives everyone who plays a secret role and starts the game. Only whoever opened it can.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.deal",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social/answer": {
+      "put": {
+        "operationId": "answer_in_hidden_role_game",
+        "summary": "Answer in the hidden role game",
+        "description": "The caller's answer to what they are asked (ask in get_hidden_role_game): true or false for a yesNo one, else a list of seats, from least to most of them ([] where nobody can be chosen). turn: the one the game had when they decided. It can change until everyone has answered. Only answer what the player told you: choosing is their game.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.answer",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turn": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "answer": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "turn",
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/social/go-on": {
+      "post": {
+        "operationId": "go_on_in_hidden_role_game",
+        "summary": "Go on without the missing answers",
+        "description": "Ends the present stage with the answers there are, when someone is away. Only whoever opened the game can, and only when they ask for it.",
+        "tags": [
+          "Hidden role games"
+        ],
+        "x-action": "social.push",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "turn": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "turn"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party": {
+      "get": {
+        "operationId": "get_party_game",
+        "summary": "Look at the party game",
+        "description": "The open party game as the caller sees it: kind, stage (lobby, write, ready, turn, vote, show, over), step (send it back with what the caller does), the players by seat with their team or score, left (milliseconds on the clock), quizzes (those written for this gameset), whose turn it is (up), and what they may see of the words, answers, definitions, clues, guesses and drawings. A word is a secret, and so are the target in mind, who is the odd one (odd and line), the caller's dice in bluff, whose words they are in grid and which text is the caller's own (options, mine), and tune, the notes of the melody to guess: tell it only to the caller, and never put it on the board, in a roll or anywhere others can see.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "close_party_game",
+        "summary": "Put the party game away",
+        "description": "Takes the game off everyone's screen. It is kept to go on with, and the clock stops.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.close",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "set_party_game",
+        "summary": "Choose how the party game is played",
+        "description": "In the lobby, by whoever opened the game; only what is given changes. words: the list (explain, draw, clue, odd, line and grid: easy, medium, hard, fantasy; mime: act, fantasy; who: who, fantasy). seconds: of a turn. goal: points to win for a team. teams: 2 to 4, in grid always 2. rounds: of categories, define, clue, odd, mind, line, closest, said and likely. For quiz and tune 10, 5, 15, 20 questions or melodies. quiz: the ready questions (mix, world, nature, culture, myths), or the name of a quiz written with save_quiz, which is played whole. categories: 3 to 6 of the list, for Names, places, things.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.set",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "words": {
+                    "type": "string",
+                    "enum": [
+                      "easy",
+                      "medium",
+                      "hard",
+                      "fantasy",
+                      "act",
+                      "who",
+                      "scale",
+                      "said",
+                      "likely",
+                      "closest",
+                      "tune"
+                    ]
+                  },
+                  "seconds": {
+                    "type": "number"
+                  },
+                  "goal": {
+                    "type": "number"
+                  },
+                  "teams": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4
+                  },
+                  "rounds": {
+                    "type": "number"
+                  },
+                  "quiz": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "categories": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "place",
+                        "animal",
+                        "food",
+                        "job",
+                        "thing",
+                        "plant",
+                        "sport",
+                        "title",
+                        "room"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/open": {
+      "post": {
+        "operationId": "open_party_game",
+        "summary": "Open a party game",
+        "description": "Puts a game on everyone's screen, in its lobby. In teams, against the clock, from 4 players: explain (say what the word is without saying it), draw, mime, who (hold the phone to your forehead, your team gives hints), rounds (Three rounds: players write the words, then explain them, then one word each, then mime). Everyone writes on their own screen: categories (Names, places, things: one letter, several categories, from 2 players), define (False definitions: invent a meaning for a strange word, from 3), pass (Pass the drawing: a sentence is drawn, the drawing described, and so on, from 3). Everyone on their own, out loud, from 3 players: clue (One-word clues: one guesses, the others write one word each, the same clue twice does not count, all play together), odd (Odd one out: all but one know the word, each says a hint, then all vote), mind (Read my mind: one writes a clue for a hidden point on a scale such as cold/hot, the others place it from 0 to 100). quiz (from 2): each question has up to four answers, everyone taps one on their own screen, and a fast right one is worth more; `quiz` says which questions, as in set_party_game. bluff (Liar's dice, from 2, everyone on their own): each has 5 dice only they see and bids how many of a face there are at the whole table, ones counting as any; whoever is wrong when a bid is called loses a die, and the last with dice wins. grid (Word grid, always two teams, from 4 players): 25 words, one player of each team knows whose they are and gives a clue of one word and a number, the team takes words, and one of them is a trap that loses the game. About each other, from 3: said (Who said that?: everyone answers a personal question, then the others pick who wrote each answer), truths (Two truths and a lie: everyone writes three things about themselves, the others pick the false one), likely (Most likely to: everyone votes for the player a sentence fits best, and voting with the most gives a point). closest (Closest guess, from 3): everyone writes a number as the answer to a question, then all see the numbers and pick the closest. line (One line each, 4 to 12): as odd, with one shared drawing instead of hints, a line each in turn, two times round. tune (from 2, Guess the tune): the app plays a well-known melody, and everyone taps its title among four on their own screen; the points are as in the quiz. lang: the language of the letters, the strange words and the ready questions. A game left in the middle goes on, unless restart is true. An open story, investigation, bingo or hidden role game is put away.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "explain",
+                      "draw",
+                      "mime",
+                      "who",
+                      "rounds",
+                      "categories",
+                      "define",
+                      "pass",
+                      "clue",
+                      "odd",
+                      "mind",
+                      "quiz",
+                      "bluff",
+                      "grid",
+                      "said",
+                      "truths",
+                      "likely",
+                      "closest",
+                      "line",
+                      "tune"
+                    ]
+                  },
+                  "quiz": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "it",
+                      "fr",
+                      "es",
+                      "pt",
+                      "lv",
+                      "ua"
+                    ]
+                  },
+                  "restart": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/seat": {
+      "put": {
+        "operationId": "sit_in_party_game",
+        "summary": "Join a team in the party game",
+        "description": "The caller's team (from 0), or null to only watch. A game without teams takes everyone, up to its most players. In the lobby whoever opened the game can put others in a team too, by peerId. Everyone at the table plays unless they say so; whoever comes when the game goes on joins with this.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.seat",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "team": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "peerId": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "team"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/go-on": {
+      "post": {
+        "operationId": "go_on_in_party_game",
+        "summary": "Go on in the party game",
+        "description": "The next step: starts the game from the lobby, starts the turn of the player who is up (stage ready; that player or whoever opened the game), ends the writing or the vote before the clock does, or goes on from what is shown to the next round, page, answer or player. Those are for whoever opened the game. In odd the player who is up goes on once their hint is said; in grid (stage turn) anyone of the team that guesses, but its clue giver, stops its turn. In bluff whoever opened the game goes on for a player who does not bid, in line once their line is drawn.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.go",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "step"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/writing": {
+      "put": {
+        "operationId": "write_in_party_game",
+        "summary": "Write in the party game",
+        "description": "What the caller writes in stage write: 3 words (rounds), an answer for each category in their order (categories), a false definition of at most 160 characters (define), a sentence (pass), one word as a clue for the player who is up (clue), the clue of the player who is up (mind), a number such as 1500 or 2.7, in the unit the question names (closest), a short answer to the question in word (said), two true things about the caller and then the lie (truths), or in grid the clue: two texts, one word and for how many words it is, \"0\" to \"9\". done: true when it is finished; without it the text is a draft that counts when the time is up. In categories done stops the others after a few seconds and needs every answer. Write only what the player told you: inventing it is their game.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.write",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "texts": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  },
+                  "done": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "step"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/drawing": {
+      "post": {
+        "operationId": "draw_in_party_game",
+        "summary": "Draw in the party game",
+        "description": "A stroke on the caller's drawing, when it is their turn to draw. line: c, the pen from 0 (#2b2b35, #c62828, #2f7fd1, #2f9e5b, #e09a12, #8a5a34, eraser), w, its width, and p, points as x,y,x,y on a square paper 1000 wide. on: true adds the points to the last line. undo takes the last line away, clear all of them. In line the player who is up has one line in their own pen (c and w are not used), which undo takes back; party.go ends the turn.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.draw",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "line": {
+                    "type": "object",
+                    "properties": {
+                      "c": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 6
+                      },
+                      "w": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 120
+                      },
+                      "p": {
+                        "minItems": 2,
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -1000,
+                          "maximum": 2000
+                        }
+                      }
+                    },
+                    "required": [
+                      "c",
+                      "w",
+                      "p"
+                    ]
+                  },
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "undo": {
+                    "type": "boolean"
+                  },
+                  "clear": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "step"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/word": {
+      "post": {
+        "operationId": "mark_party_word",
+        "summary": "Mark a word in the party game",
+        "description": "During a turn: the word was guessed or skipped, said by the player who has it (in who, in clue and for the last guess of a found odd one in odd and line, by anyone else who plays), or slip, when someone of another team heard them say the word itself.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.mark",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "what": {
+                    "type": "string",
+                    "enum": [
+                      "guessed",
+                      "skipped",
+                      "slip"
+                    ]
+                  }
+                },
+                "required": [
+                  "step",
+                  "what"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "correct_party_word",
+        "summary": "Correct a word of the last turn",
+        "description": "In stage ready, before the next turn starts: whether word `index` of list was guessed. By whoever had the turn or opened the game.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.fix",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "got": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "step",
+                  "index",
+                  "got"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/vote": {
+      "put": {
+        "operationId": "vote_in_party_game",
+        "summary": "Vote in the party game",
+        "description": "In stage vote. define: the option (from 0) the caller takes for the true meaning, not their own. odd and line: the seat of the player they suspect. closest: the place in guesses (from 0) of the number they believe is closest, their own allowed. said: the seat of who wrote the answer in options. truths: which of options is the lie, from 0. likely: the seat of the player the sentence in word fits best, themselves too. quiz and tune: the answer (from 0), only the first one counts. mind: where on the scale the clue is, 0 (first end) to 100. grid, in stage turn, by the team that guesses but its clue giver: the word (from 0, its place in cards); the first time marks it for the team, a second time on the marked word takes it. Choose only what the player told you.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.vote",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "option": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "step",
+                  "option"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/bid": {
+      "put": {
+        "operationId": "bid_in_party_game",
+        "summary": "Bid in Liar's dice",
+        "description": "In bluff, stage turn, by the player who is up. count and face: there are at least that many dice with that face (2 to 6) at the whole table, ones counted as any face; higher than the last bid, so more dice, or as many with a higher face. Without both: call the bluff of the last bid. Bid only what the player told you.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.bid",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "face": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 6
+                  }
+                },
+                "required": [
+                  "step"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/objection": {
+      "put": {
+        "operationId": "object_in_party_game",
+        "summary": "Object to an answer",
+        "description": "In Names, places, things, stage show: the caller finds an answer of another player (their seat, and the category from 0) wrong, or no longer (on: false). It gives no points when more than half of the others object.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.object",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "player": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "category": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "on": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "step",
+                  "player",
+                  "category",
+                  "on"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/party/quizzes/{name}": {
+      "put": {
+        "operationId": "save_quiz",
+        "summary": "Write a quiz",
+        "description": "Writes a quiz for this gameset, to play with open_party_game (kind quiz, quiz: its name), or replaces the one by that name. questions: up to 40, each with its answers, the right one first and then one to three wrong ones; the table mixes them. A question has at most 160 characters, an answer 80. Be sure of every right answer, and that no wrong one is right too. For a campaign, ask about what the group lived through. A person who will play it should not hear the questions. A gameset keeps 20.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.saveQuiz",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "questions": {
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "answers": {
+                          "minItems": 2,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answers"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "questions"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "get_quiz",
+        "summary": "Read a written quiz",
+        "description": "A quiz written for this gameset, whole, the right answer of each question first: read it to change it, and tell a person who will play it nothing of what is in it. The ready questions cannot be read.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.readQuiz",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "remove_quiz",
+        "summary": "Remove a written quiz",
+        "description": "Removes a quiz written for this gameset. undo brings it back.",
+        "tags": [
+          "Party games"
+        ],
+        "x-action": "party.removeQuiz",
+        "x-level": "control",
+        "x-destructive": true,
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands": {
+      "get": {
+        "operationId": "get_errands",
+        "summary": "Look at the secret errands",
+        "description": "The game of secret errands as the caller sees it: mine (your open errands; asked: who has to confirm one), asks (what you have to answer: a claim says you fell for an errand, a guess says somebody told you out loud what you are up to), players with their number, score and peerId while at the table, news (what worked, latest first), left (milliseconds) and, once over, secrets (what everyone was still trying). texts says what each errand asks for. lead: you can end it. Your errands are a secret: tell them to nobody but the person you help, and never put them on the board or in a message to the table.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.get",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "end_errands",
+        "summary": "End the secret errands",
+        "description": "Ends the round for everyone, which shows the errands that were left; called again, it puts the finished round away. Only whoever started it can (anyone, if they are away).",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.end",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/open": {
+      "post": {
+        "operationId": "open_errands",
+        "summary": "Start secret errands",
+        "description": "Starts a party game that runs behind whatever else the table does: each player gets 5 secret errands, small things to get another player to do unnoticed, worth 1 or 2 points. You are in it; the others join on their own device, and who played the last round is in again. kind: room (everyone in one place; who sits elsewhere gets errands for a call), call (a video call) or session (errands for characters, during a role-playing session). minutes: how long it lasts; left out, until end_errands. While a round is running only whoever started it can start another.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.open",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "room",
+                      "call",
+                      "session"
+                    ]
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 1440
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/join": {
+      "post": {
+        "operationId": "join_errands",
+        "summary": "Join the secret errands",
+        "description": "Gives you, the caller, 5 errands in the round that is running. Joining late is fine.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.join",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/swap": {
+      "post": {
+        "operationId": "swap_errand",
+        "summary": "Swap a secret errand",
+        "description": "Trades one of your open errands (its id) for another, up to 2 times a round.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.swap",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "errand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "errand"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/claim": {
+      "post": {
+        "operationId": "claim_errand",
+        "summary": "Say a secret errand worked",
+        "description": "Says that you got a player (their number in players) to do one of your errands. They are asked on their own device: a yes gives you the points, a no takes the errand away, since they know it now, and brings another. Only when the person you help says it happened.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.claim",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "errand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "player": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "errand",
+                  "player"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/guess": {
+      "post": {
+        "operationId": "guess_errand",
+        "summary": "Catch a player on an errand",
+        "description": "For when the person you help has said out loud what they think a player is trying to do. That player is asked: a right guess takes their errand away and gives 1 point, a wrong one costs 1. One guess at a time.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.guess",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "player": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "player"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/errands/answer": {
+      "post": {
+        "operationId": "answer_errand",
+        "summary": "Answer about a secret errand",
+        "description": "Answers one of your asks by its number, as the person you help tells you. A claim: yes when you did it. A guess: yes with errand, the id of yours they guessed, or yes: false when they guessed none.",
+        "tags": [
+          "Secret errands"
+        ],
+        "x-action": "errands.answer",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ask": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "yes": {
+                    "type": "boolean"
+                  },
+                  "errand": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "ask",
+                  "yes"
+                ]
               }
             }
           }

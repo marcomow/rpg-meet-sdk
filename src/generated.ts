@@ -15,6 +15,12 @@ export type NameTableInput = {
   label: string;
 };
 
+/** What `liveEvents` takes. */
+export type LiveEventsInput = {
+  /** Only these, separated by commas; all without it */
+  events?: string;
+};
+
 /** What `setBackground` takes. */
 export type SetBackgroundInput = {
   id: "none" | "wood" | "felt" | "slate" | "parchment" | "starry" | "tavern" | "custom";
@@ -594,6 +600,14 @@ export type AddWebhookInput = {
     | "person.changed"
     | "deck.changed"
     | "table.opened"
+    | "table.closed"
+    | "person.joined"
+    | "person.left"
+    | "sounds.changed"
+    | "sound.played"
+    | "trackers.changed"
+    | "nextSession.changed"
+    | "gamesets.changed"
   )[];
   format?: "json" | "discord";
 };
@@ -665,6 +679,39 @@ export type SaveSceneInput = {
   }[];
   characters?: boolean;
   story?: string;
+  investigation?: {
+    case: string;
+    lang?: "en" | "fr" | "it" | "lv" | "es" | "pt" | "ua";
+    split?: boolean;
+  };
+  errands?: {
+    kind: "room" | "call" | "session";
+    minutes?: number;
+  };
+  party?: {
+    kind:
+      | "explain"
+      | "draw"
+      | "mime"
+      | "who"
+      | "rounds"
+      | "categories"
+      | "define"
+      | "pass"
+      | "clue"
+      | "odd"
+      | "mind"
+      | "quiz"
+      | "bluff"
+      | "grid"
+      | "said"
+      | "truths"
+      | "likely"
+      | "closest"
+      | "line"
+      | "tune";
+    quiz?: string;
+  };
   now?: (
     | "background"
     | "music"
@@ -675,6 +722,9 @@ export type SaveSceneInput = {
     | "initiative"
     | "characters"
     | "story"
+    | "investigation"
+    | "errands"
+    | "party"
   )[];
 };
 
@@ -692,6 +742,9 @@ export type ChangeSceneInput = {
     | "initiative"
     | "characters"
     | "story"
+    | "investigation"
+    | "errands"
+    | "party"
   )[];
 };
 
@@ -910,6 +963,357 @@ export type ReadStoryAloudInput = {
   restart?: boolean;
 };
 
+/** What `openInvestigation` takes. */
+export type OpenInvestigationInput = {
+  case: string;
+  lang?: "en" | "fr" | "it" | "lv" | "es" | "pt" | "ua";
+  split?: boolean;
+  restart?: boolean;
+};
+
+/** What `goInInvestigation` takes. */
+export type GoInInvestigationInput = {
+  place: string;
+  alone?: boolean;
+  from?: string;
+};
+
+/** What `askInInvestigation` takes. */
+export type AskInInvestigationInput = {
+  person: string;
+  topic: string;
+};
+
+/** What `takeInInvestigation` takes. */
+export type TakeInInvestigationInput = {
+  things?: string[];
+  add?: string;
+  remove?: string;
+  done?: boolean;
+};
+
+/** What `answerInInvestigation` takes. */
+export type AnswerInInvestigationInput = {
+  question: number;
+  answer: number | null;
+};
+
+/** What `saveInvestigationCase` takes. */
+export type SaveInvestigationCaseInput = {
+  add?: boolean;
+  draft?: boolean;
+  lang?: string;
+  intro?: string[];
+  time?: {
+    start: string;
+    end: string;
+    travel?: number;
+    ask?: number;
+    search?: number;
+    hint?: number;
+  };
+  night?: string;
+  places?: {
+    id: string;
+    name: string;
+    line: string;
+    people?: string[];
+    things?: {
+      id: string;
+      name: string;
+    }[];
+    look?: string;
+    image?: string | null;
+    credit?: Record<string, unknown>;
+  }[];
+  people?: {
+    id: string;
+    name: string;
+    who: string;
+    say?: Record<string, string>;
+    otherwise?: string;
+    gives?: Record<string, string>;
+  }[];
+  clues?: {
+    id: string;
+    name: string;
+    text: string;
+  }[];
+  hints?: {
+    text: string;
+    until: string[];
+  }[];
+  noHint?: string;
+  questions?: {
+    text: string;
+    answers: string[];
+    right: number;
+    culprit?: boolean;
+  }[];
+  endings?: {
+    solved: string;
+    culprit: string;
+    wrong: string;
+  };
+  truth?: {
+    when: string;
+    text: string;
+  }[];
+  proof?: {
+    text: string;
+    of: string[];
+    need?: number;
+  }[];
+};
+
+/** What `openBingo` takes. */
+export type OpenBingoInput = {
+  kind: "tombola" | "bingo";
+  restart?: boolean;
+};
+
+/** What `takeBingoCards` takes. */
+export type TakeBingoCardsInput = {
+  cards: number;
+};
+
+/** What `setBingoPrizes` takes. */
+export type SetBingoPrizesInput = {
+  two?: number;
+  three?: number;
+  four?: number;
+  five?: number;
+  full?: number;
+  line?: number;
+};
+
+/** What `setBingoBoard` takes. */
+export type SetBingoBoardInput = {
+  theme: "classic" | "majolica" | "christmas" | "night";
+};
+
+/** What `drawBingoNumber` takes. */
+export type DrawBingoNumberInput = {
+  after?: number;
+};
+
+/** What `coverBingoNumber` takes. */
+export type CoverBingoNumberInput = {
+  number?: number;
+  on?: boolean;
+  auto?: boolean;
+};
+
+/** What `callBingoPrize` takes. */
+export type CallBingoPrizeInput = {
+  prize: "two" | "three" | "four" | "five" | "full" | "line";
+};
+
+/** What `setHiddenRoles` takes. */
+export type SetHiddenRolesInput = {
+  extras?: (
+    | "werewolf"
+    | "villager"
+    | "seer"
+    | "guardian"
+    | "hunter"
+    | "medium"
+    | "twin"
+    | "cursed"
+    | "mafioso"
+    | "boss"
+    | "citizen"
+    | "detective"
+    | "doctor"
+    | "avenger"
+    | "double"
+    | "agent"
+    | "dagger"
+    | "conspirator"
+    | "shadow"
+    | "stranger"
+    | "courtier"
+    | "spymaster"
+    | "chaplain"
+  )[];
+  reveal?: boolean;
+};
+
+/** What `openHiddenRoleGame` takes. */
+export type OpenHiddenRoleGameInput = {
+  kind: "werewolves" | "mafia" | "agents" | "court";
+  restart?: boolean;
+};
+
+/** What `watchHiddenRoleGame` takes. */
+export type WatchHiddenRoleGameInput = {
+  watching: boolean;
+};
+
+/** What `answerInHiddenRoleGame` takes. */
+export type AnswerInHiddenRoleGameInput = {
+  turn: number;
+  answer: boolean | number[];
+};
+
+/** What `goOnInHiddenRoleGame` takes. */
+export type GoOnInHiddenRoleGameInput = {
+  turn: number;
+};
+
+/** What `setPartyGame` takes. */
+export type SetPartyGameInput = {
+  words?:
+    | "easy"
+    | "medium"
+    | "hard"
+    | "fantasy"
+    | "act"
+    | "who"
+    | "scale"
+    | "said"
+    | "likely"
+    | "closest"
+    | "tune";
+  seconds?: number;
+  goal?: number;
+  teams?: number;
+  rounds?: number;
+  quiz?: string;
+  categories?:
+    ("name" | "place" | "animal" | "food" | "job" | "thing" | "plant" | "sport" | "title" | "room")[];
+};
+
+/** What `openPartyGame` takes. */
+export type OpenPartyGameInput = {
+  kind:
+    | "explain"
+    | "draw"
+    | "mime"
+    | "who"
+    | "rounds"
+    | "categories"
+    | "define"
+    | "pass"
+    | "clue"
+    | "odd"
+    | "mind"
+    | "quiz"
+    | "bluff"
+    | "grid"
+    | "said"
+    | "truths"
+    | "likely"
+    | "closest"
+    | "line"
+    | "tune";
+  quiz?: string;
+  lang?: "en" | "it" | "fr" | "es" | "pt" | "lv" | "ua";
+  restart?: boolean;
+};
+
+/** What `sitInPartyGame` takes. */
+export type SitInPartyGameInput = {
+  team: number | null;
+  peerId?: string;
+};
+
+/** What `goOnInPartyGame` takes. */
+export type GoOnInPartyGameInput = {
+  step: number;
+};
+
+/** What `writeInPartyGame` takes. */
+export type WriteInPartyGameInput = {
+  step: number;
+  texts?: string[];
+  done?: boolean;
+};
+
+/** What `drawInPartyGame` takes. */
+export type DrawInPartyGameInput = {
+  step: number;
+  line?: {
+    c: number;
+    w: number;
+    p: number[];
+  };
+  on?: boolean;
+  undo?: boolean;
+  clear?: boolean;
+};
+
+/** What `markPartyWord` takes. */
+export type MarkPartyWordInput = {
+  step: number;
+  what: "guessed" | "skipped" | "slip";
+};
+
+/** What `correctPartyWord` takes. */
+export type CorrectPartyWordInput = {
+  step: number;
+  index: number;
+  got: boolean;
+};
+
+/** What `voteInPartyGame` takes. */
+export type VoteInPartyGameInput = {
+  step: number;
+  option: number;
+};
+
+/** What `bidInPartyGame` takes. */
+export type BidInPartyGameInput = {
+  step: number;
+  count?: number;
+  face?: number;
+};
+
+/** What `objectInPartyGame` takes. */
+export type ObjectInPartyGameInput = {
+  step: number;
+  player: number;
+  category: number;
+  on: boolean;
+};
+
+/** What `saveQuiz` takes. */
+export type SaveQuizInput = {
+  questions: {
+    question: string;
+    answers: string[];
+  }[];
+};
+
+/** What `openErrands` takes. */
+export type OpenErrandsInput = {
+  kind: "room" | "call" | "session";
+  minutes?: number;
+};
+
+/** What `swapErrand` takes. */
+export type SwapErrandInput = {
+  errand: string;
+};
+
+/** What `claimErrand` takes. */
+export type ClaimErrandInput = {
+  errand: string;
+  player: number;
+};
+
+/** What `guessErrand` takes. */
+export type GuessErrandInput = {
+  player: number;
+};
+
+/** What `answerErrand` takes. */
+export type AnswerErrandInput = {
+  ask: number;
+  yes: boolean;
+  errand?: string;
+};
+
 /** What `addLineOrVeil` takes. */
 export type AddLineOrVeilInput = {
   kind: "line" | "veil";
@@ -957,7 +1361,7 @@ export class Account {
     return this.call("PUT", `/me/labels/${encodeURIComponent(table)}`, input) as Promise<T>;
   }
 
-  /** List the games. The games a table can be set to, each with a subtitle (its edition, dice or what it is compatible with) and its character sheet template (null: genericSheet). No token needed. */
+  /** List the games. The games a table can be set to, each with a subtitle (its edition, dice or what it is compatible with), its group in the app's list and its character sheet template (null: genericSheet). No token needed. */
   listGames<T = unknown>(): Promise<T> {
     return this.call("GET", `/games`) as Promise<T>;
   }
@@ -979,6 +1383,11 @@ export class Table {
   constructor(call: Call, name: string) {
     this.call = call;
     this.name = name;
+  }
+
+  /** Listen to live events. A WebSocket (wss://) that tells your tool what happens at the table as it happens. A Read token is enough: send it in the Authorization header, or from a browser as a protocol, new WebSocket(url, ["rpgmeet.v1", token]). Only personal tokens (rpgm_...) work. Each message is {"v": 1, "table", "event", "data", "at"}, the same as a JSON webhook's body, with "at" in epoch milliseconds. The first one is "connected": "data.people" is who is at the table, and "data.state" holds, under each event's name, the data it would carry now. New events and fields can be added, so ignore those you do not know. Listening does not count as a person at the table and uses no video time. Listeners only listen: anything you send but the text "ping" (answered "pong") closes the connection. One person can have 5 connections to a table, a table 20. When a connection closes, connect again after a few seconds, longer each time. Do not after 4002 (you sent something), 4003 (you opened one more than your limit, and this was the oldest), 4004 (the table is gone), 4005 (the token was removed or has expired) or 4006 (you were removed from the table). Hidden rolls and board items, handouts, cards in hand, saved scenes, lines and veils and the pause button are never sent. Pictures arrive as true. Events: - roll.created: a roll everyone sees: `by.nickname`, `dice`, and `total` when it adds up. A die's `values` are what it reads; `faces` count from 0, so 19 is the 20 of a d20. `text` is the roll in a line (`2d6+3: 11`). - background.changed: `id`, and `image: true` when it is a custom picture. - music.changed: `media` (null: none), `playing`, `position` in seconds at the time `at`, `by`. - initiative.changed: `entries`, `turn` (the id of the entry whose turn it is), `round`. - spotlight.changed: `peerId`, or null. - board.changed: what was added (`items`), changed (`patch`), removed (`removed`) or shown large (`show`). - person.changed: a name, character or look: `peerId`, `nickname`, `character`, `look`. - deck.changed: the shared decks' counts, never their cards. - table.opened: the first person came in: `nickname`, `url`. - table.closed: the last person left. A lost connection can cause it too: wait a minute before you act on it. - person.joined: `peerId`, `nickname`, `character`. - person.left: the same. A lost connection is a person who left, then joined with a new `peerId`. - sounds.changed: `ambience`: the ids of the loops that play now, `own`: the table's own sounds. - sound.played: one sound effect, once: `id`, `by`. - trackers.changed: `trackers`: clocks, tokens and timers; a running timer has `endsAt`. - nextSession.changed: the poll or the next session, or null. - gamesets.changed: `gamesets`, `open` (the id of the open one), and `opened` when someone switched. A Read token is enough. */
+  liveEvents<T = unknown>(input?: LiveEventsInput): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/events`, input) as Promise<T>;
   }
 
   /** Get the table. The table now: plan and lock, who is there, background, spotlight, initiative, how much is on the board, and `storage`: bytes `used` of the table's `cap` (pictures and gamesets fill it). A Read token is enough. */
@@ -1421,7 +1830,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/hooks`) as Promise<T>;
   }
 
-  /** Add a webhook. Posts the table's public events to an https URL, up to 5 per table. format "json" (default) sends {table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format "discord" takes a Discord webhook URL and posts a line for rolls, background, music, turns and the first person at the table. events: which ones (default all, or those five for Discord). At most 30 posts per hook per minute. A Control token is needed. */
+  /** Add a webhook. Posts the table's public events to an https URL, up to 5 per table. format "json" (default) sends {v, table, event, data, at}, signed in the X-RPGMeet-Signature header (sha256= HMAC of the body with the secret, returned only now). format "discord" takes a Discord webhook URL and posts a line for rolls, background, music, turns and the first person at the table. events: which ones (default all, or those five for Discord). At most 120 posts a minute per webhook, 30 for Discord. A program that can hold a WebSocket open gets the same events from GET /api/v1/tables/{table}/events instead. A Control token is needed. */
   addWebhook<T = unknown>(input: AddWebhookInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/hooks`, input) as Promise<T>;
   }
@@ -1453,7 +1862,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. now: any of background, music, ambience, look, board, trackers, initiative, characters and story (the open one), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running) and party (the open game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -1462,7 +1871,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters and story, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands and party, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
   changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1479,7 +1888,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, and its gamebook story. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
+  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
   applyScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "POST",
@@ -1878,6 +2287,318 @@ export class Table {
   /** Read the page aloud. Everyone's device reads the open page aloud, its recording if it has one (record_story), else the device's own voice for the story's language, and goes on with each page the group turns to. on: false pauses, and calling it again goes on from there. restart: true reads the page from the top. In the same room only the device with the sound reads. A secret is never read. A Control token is needed. */
   readStoryAloud<T = unknown>(input?: ReadStoryAloudInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/read`, input) as Promise<T>;
+  }
+
+  /** Look at the investigation. The crime cases this gameset can play (`own`: written for this table, with how many people and places are in it, and `problems` while it is a draft; `started`: left in the middle, `right`: closed with so many right answers) and open: the case on the table as your detective knows it. It has the place you are at, who is there to talk to, the topics to ask about, the other places and who is where, the clock (minutes since midnight) and minutes left, the clues, what was said that you have heard (notes), the closing questions with everyone's votes, and end once the case is closed. The solution is not in it before that. people here are characters; here, by and votes are players (peerIds, names in get_table). A Read token is enough. */
+  getInvestigation<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/investigation`) as Promise<T>;
+  }
+
+  /** Put the case away. Takes the open case off everyone's screen. How far the group got is kept for next time. A Control token is needed. */
+  closeInvestigation<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/investigation`) as Promise<T>;
+  }
+
+  /** Open a case. Puts a crime case on everyone's screen, where the group left it. case: its id as get_investigation lists it, which for one written for the table (save_investigation_case) is its name. A closed one opens at its end, with what really happened. restart: true starts it over for everyone and clears the notebook, the answers and that end: ask the players first. It needs no game master. lang: the language to play a case of the app in (ua is Ukrainian); one written for the table has its own. split: whether players may go to different places (true unless set); false keeps the group together, and changing it in the middle of a case is fine. An open gamebook story is put away. A Control token is needed. */
+  openInvestigation<T = unknown>(input: OpenInvestigationInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/open`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Go to another place in the case. Takes you and everyone who is with you to another place of the case (its id), which costs time. alone: true goes without them, where the case allows splitting up; what each of you hears then reaches the others when they tell it, or when they leave that place. People at the same place always share the clock and hear the same. from: where you were when you decided, so that a group that moved in the meantime is not moved twice. Leave playing to the players unless they ask you. A Control token is needed. */
+  goInInvestigation<T = unknown>(input: GoInInvestigationInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/go`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Question someone in the case. Asks a character at your place about a topic: night (what they did last night), another character's id, or the id of a clue the group has. Everyone at the same place hears the answer. A new question costs time; one you know the answer to costs nothing. A Control token is needed. */
+  askInInvestigation<T = unknown>(input: AskInInvestigationInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/ask`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Search the place. Starts a search of your place, which costs time. In the app you then see the place for 20 seconds and describe it to the others at that place, who see only a list of its things. Then take up to 3 of them with take_in_investigation. A Control token is needed. */
+  searchInInvestigation<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/search`) as Promise<T>;
+  }
+
+  /** Take things to examine. Which things of the searched place the people there take, up to 3 (ids from look.things): add or remove one, which keeps what others choose at the same moment, or give things, the whole list in place of the one before. done: true examines them, and the clues among them reach every player. A Control token is needed. */
+  takeInInvestigation<T = unknown>(input?: TakeInInvestigationInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/take`, input) as Promise<
+      T
+    >;
+  }
+
+  /** Get a hint for the case. A hint for everyone about something the group has missed. It costs time, so ask the players first. A Control token is needed. */
+  hintInInvestigation<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/hint`) as Promise<T>;
+  }
+
+  /** Answer a closing question. Your own answer to one of the closing questions: question and answer are their places in the lists (0 is the first), null takes it back. It counts for you, the caller, only. A Control token is needed. */
+  answerInInvestigation<T = unknown>(input: AnswerInInvestigationInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/investigation/answer`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Close the case. Closes the case with the answers that have the most votes, and shows everyone what really happened. This ends it. While someone has not answered every question only the one who opened the case can (anyone, if they are away). Tied votes are refused: the group talks it over. A Control token is needed. */
+  solveInvestigation<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/solve`) as Promise<T>;
+  }
+
+  /** Write a crime case. Writes a crime case that the group solves in the investigation game, without a GM. Invent the crime, the people and the text; take nothing from published games or books, and use no real people. Work out first what really happened, then what each person knows, hides or gets wrong, then the proof. name: its title. lang: the language you write in ("en", "it"). intro: up to 4 paragraphs that everyone reads. time: start and end of the day as "15:00", and the minutes that travel (20), ask (5), search (10) and hint (10) take; the group cannot act once end has come. night: the name of the topic everyone is asked about, such as "Last night". ids are lowercase letters, digits and -. places (4 to 6 are good, up to 8): the group starts at the first; name, line (what one sees on arriving), people (ids of who is there; nobody moves), and to make a place searchable: things (6 to 8, id and name; a thing with the id of a clue is that clue, the others lead nowhere; mix the clues in) and look, what the one who searches reads for 20 seconds and describes to the others from memory: 40 to 70 words that mention the clues without pointing at them. image: a picture of the place (a link, "find: words" for a free one, or SVG), up to 1 MB, kept until you send another or null. people (5 or 6 are good, up to 12): name and who (a few words, no secrets); the victim is one too, at no place, so that others can be asked about them. say: their answers by topic, 1 to 3 sentences in their own voice: "night", the id of another person, or the id of a clue they are shown; otherwise: their answer to every topic not in say. gives: by topic, the clue that this answer brings. clues: name and text (what the group reads, not what it means). hints: text and until, in the order they are given: a hint is given while not all in until is known. until and of hold clue ids, or "person:topic" for an answer that was heard. noHint: when there is nothing left to point at. questions: 3 to 5 that close the case, with answers, right (the place of the right one, 0 is the first) and culprit: true on the one that asks who did it. endings: solved (all right), culprit (that one right) and wrong. truth: what really happened, as when and text. proof: 4 to 8 facts that show it, each with of and need (how many of them are enough, 1 unless set). The app checks that a group that stays together can find all the proof in time, and refuses the case with what to fix if not; `minutes` says how long that takes at best: leave a quarter of the time or more for wrong turns. draft: true saves it anyway, not playable until it is whole. add: true changes a saved case: places, people and clues with a known id replace that one, new ones join, and any other part you give replaces the old one; write a long case in 2 to 4 parts this way, as a draft until the last. Without add a case of that name is replaced; undo brings it back. `restarted`: a group was in the middle of it and has to begin again, as more than the words changed. Up to 20 cases a gameset. Then tell the person its name and how big it is, nothing of who did it or how, as they will want to play it; open it with open_investigation when they are ready. A Control token is needed. */
+  saveInvestigationCase<T = unknown>(name: string, input?: SaveInvestigationCaseInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/investigation/cases/${encodeURIComponent(name)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Read a whole written case. A case written for this table, whole, with who did it: read it only to change it, and tell a person who will play it nothing of what is in it. The parts are those of save_investigation_case; picture on a place is the id of its image. The app's own cases cannot be read. A Read token is enough. */
+  getInvestigationCase<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/investigation/cases/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Remove a written case. Removes a case written for this table, with how far the group got in it. undo brings the case back, not the group's place. A Control token is needed. */
+  removeInvestigationCase<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/investigation/cases/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Get a case's picture. One picture of a written case as a data URL, by the id a place gives as picture. The app calls it; assistants do not need it. A Read token is enough. */
+  getInvestigationPicture<T = unknown>(name: string, picture: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/investigation/cases/${encodeURIComponent(name)}/pictures/${
+        encodeURIComponent(picture)
+      }`,
+    ) as Promise<T>;
+  }
+
+  /** Look at the bingo game. The open tombola or bingo game as the caller sees it: the numbers drawn in order, your cards (rows of numbers, 0 is an empty or free square) and the numbers you covered, who plays with how many cards, how many there are of each prize (counts; 1 where it says nothing), the ones won and the ones that can be called now. lead: you draw the numbers. kept: a game that was put away in the middle. Players are peerIds (names in get_table); an empty one has left. A Read token is enough. */
+  getBingo<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/bingo`) as Promise<T>;
+  }
+
+  /** Put the bingo game away. Takes the game off everyone's screen. It is kept to go on with. A Control token is needed. */
+  closeBingo<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/bingo`) as Promise<T>;
+  }
+
+  /** Open tombola or bingo. Puts a game on everyone's screen: tombola (90 numbers; prizes for two, three, four and five in a row, then the full card) or bingo (75 numbers; a line, then the full card). A game left in the middle goes on, unless restart is true. You draw the numbers. In a new game after another, players keep as many cards, with new numbers. There are no stakes: it is only for fun. An open gamebook story or investigation is put away. A Control token is needed. */
+  openBingo<T = unknown>(input: OpenBingoInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/bingo/open`, input) as Promise<T>;
+  }
+
+  /** Take bingo cards. Gives you, the caller, this many new cards in place of the ones you have (tombola up to 6, bingo up to 4; 0 to only watch). Once numbers are drawn, only someone without cards can take them. A Control token is needed. */
+  takeBingoCards<T = unknown>(input: TakeBingoCardsInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/bingo/cards`, input) as Promise<T>;
+  }
+
+  /** Set the bingo prizes. How many there are of each prize, from 0 to 5: two, three, four, five and full in tombola, line and full in bingo (at least one full). The ones you leave out stay as they are; a new game has one of each. All of one kind are won before the next kind, and a row wins the same kind only once. Only whoever opened the game can, before the first number. A Control token is needed. */
+  setBingoPrizes<T = unknown>(input?: SetBingoPrizesInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/bingo/prizes`, input) as Promise<T>;
+  }
+
+  /** Choose the tombola board. How the tombola board and its number tokens look for everyone: classic (cardboard and wood), majolica (blue and yellow), christmas (green, red and gold) or night (dark). Only whoever opened the game can, at any time. A new game keeps it. A Control token is needed. */
+  setBingoBoard<T = unknown>(input: SetBingoBoardInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/bingo/theme`, input) as Promise<T>;
+  }
+
+  /** Draw a bingo number. Draws the next number for everyone. Only whoever opened the game can (anyone, if they are away). Give players time to cover it and call before the next one: draw one at a time, when asked. It works without cards in the app too, for a group with paper cards. after: how many numbers were out when you decided, so that the same number is not drawn twice. A Control token is needed. */
+  drawBingoNumber<T = unknown>(input?: DrawBingoNumberInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/bingo/draw`, input) as Promise<T>;
+  }
+
+  /** Cover a number on your bingo cards. Covers a drawn number on your own cards (on: false takes the cover off). auto: true covers every drawn number for you from now on. Prizes go by the numbers drawn, covered or not. A Control token is needed. */
+  coverBingoNumber<T = unknown>(input?: CoverBingoNumberInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/bingo/cover`, input) as Promise<T>;
+  }
+
+  /** Call a bingo prize. Calls a prize on your own cards, one of the prizes get_bingo lists. The table checks it and tells everyone. Until the next number, others who have it too can call it and share it. Only call when the player asks you to: noticing it is their game. A Control token is needed. */
+  callBingoPrize<T = unknown>(input: CallBingoPrizeInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/bingo/call`, input) as Promise<T>;
+  }
+
+  /** Look at the hidden role game. The open hidden role game as the caller may see it: the stage, the players by seat, the caller's own seat and role, what they know about others (known: few is the wolves' or conspirators' side, many everyone else), what they are asked now (ask, with the seats to choose from), and what happened so far (notes). Roles are secret: tell the caller theirs only when they ask, and never put it on the board, in a roll or anywhere others can see. A Read token is enough. */
+  getHiddenRoleGame<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/social`) as Promise<T>;
+  }
+
+  /** Put the hidden role game away. Takes the game off everyone's screen. It is kept to go on with. A Control token is needed. */
+  closeHiddenRoleGame<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/social`) as Promise<T>;
+  }
+
+  /** Choose the roles in the game. Before the deal, by whoever opened the game. extras: the special roles to play with, all of them (werewolves: seer, guardian, hunter, medium, twin, cursed; mafia: detective, doctor, avenger, boss; court: chaplain, shadow, stranger; agents has none). Without it the game picks by the number of players. reveal: whether the role of who goes out is shown to all. A Control token is needed. */
+  setHiddenRoles<T = unknown>(input?: SetHiddenRolesInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/social`, input) as Promise<T>;
+  }
+
+  /** Open a hidden role game. Puts a game on everyone's screen, in its lobby: werewolves or mafia (nights and votes, 5 to 20 players), agents (Double agents: five missions, 5 to 12) or court (Plot at court: missions with special roles, 5 to 12). The table is the narrator, so everyone can play. A game left in the middle goes on, unless restart is true. An open story, investigation or bingo game is put away. A Control token is needed. */
+  openHiddenRoleGame<T = unknown>(input: OpenHiddenRoleGameInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/social/open`, input) as Promise<T>;
+  }
+
+  /** Watch or play the hidden role game. Before the deal: whether the caller only watches. Everyone at the table plays unless they say so. A Control token is needed. */
+  watchHiddenRoleGame<T = unknown>(input: WatchHiddenRoleGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/social/watching`, input) as Promise<T>;
+  }
+
+  /** Deal the hidden roles. Gives everyone who plays a secret role and starts the game. Only whoever opened it can. A Control token is needed. */
+  dealHiddenRoles<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/social/deal`) as Promise<T>;
+  }
+
+  /** Answer in the hidden role game. The caller's answer to what they are asked (ask in get_hidden_role_game): true or false for a yesNo one, else a list of seats, from least to most of them ([] where nobody can be chosen). turn: the one the game had when they decided. It can change until everyone has answered. Only answer what the player told you: choosing is their game. A Control token is needed. */
+  answerInHiddenRoleGame<T = unknown>(input: AnswerInHiddenRoleGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/social/answer`, input) as Promise<T>;
+  }
+
+  /** Go on without the missing answers. Ends the present stage with the answers there are, when someone is away. Only whoever opened the game can, and only when they ask for it. A Control token is needed. */
+  goOnInHiddenRoleGame<T = unknown>(input: GoOnInHiddenRoleGameInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/social/go-on`, input) as Promise<T>;
+  }
+
+  /** Look at the party game. The open party game as the caller sees it: kind, stage (lobby, write, ready, turn, vote, show, over), step (send it back with what the caller does), the players by seat with their team or score, left (milliseconds on the clock), quizzes (those written for this gameset), whose turn it is (up), and what they may see of the words, answers, definitions, clues, guesses and drawings. A word is a secret, and so are the target in mind, who is the odd one (odd and line), the caller's dice in bluff, whose words they are in grid and which text is the caller's own (options, mine), and tune, the notes of the melody to guess: tell it only to the caller, and never put it on the board, in a roll or anywhere others can see. A Read token is enough. */
+  getPartyGame<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/party`) as Promise<T>;
+  }
+
+  /** Put the party game away. Takes the game off everyone's screen. It is kept to go on with, and the clock stops. A Control token is needed. */
+  closePartyGame<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/party`) as Promise<T>;
+  }
+
+  /** Choose how the party game is played. In the lobby, by whoever opened the game; only what is given changes. words: the list (explain, draw, clue, odd, line and grid: easy, medium, hard, fantasy; mime: act, fantasy; who: who, fantasy). seconds: of a turn. goal: points to win for a team. teams: 2 to 4, in grid always 2. rounds: of categories, define, clue, odd, mind, line, closest, said and likely. For quiz and tune 10, 5, 15, 20 questions or melodies. quiz: the ready questions (mix, world, nature, culture, myths), or the name of a quiz written with save_quiz, which is played whole. categories: 3 to 6 of the list, for Names, places, things. A Control token is needed. */
+  setPartyGame<T = unknown>(input?: SetPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party`, input) as Promise<T>;
+  }
+
+  /** Open a party game. Puts a game on everyone's screen, in its lobby. In teams, against the clock, from 4 players: explain (say what the word is without saying it), draw, mime, who (hold the phone to your forehead, your team gives hints), rounds (Three rounds: players write the words, then explain them, then one word each, then mime). Everyone writes on their own screen: categories (Names, places, things: one letter, several categories, from 2 players), define (False definitions: invent a meaning for a strange word, from 3), pass (Pass the drawing: a sentence is drawn, the drawing described, and so on, from 3). Everyone on their own, out loud, from 3 players: clue (One-word clues: one guesses, the others write one word each, the same clue twice does not count, all play together), odd (Odd one out: all but one know the word, each says a hint, then all vote), mind (Read my mind: one writes a clue for a hidden point on a scale such as cold/hot, the others place it from 0 to 100). quiz (from 2): each question has up to four answers, everyone taps one on their own screen, and a fast right one is worth more; `quiz` says which questions, as in set_party_game. bluff (Liar's dice, from 2, everyone on their own): each has 5 dice only they see and bids how many of a face there are at the whole table, ones counting as any; whoever is wrong when a bid is called loses a die, and the last with dice wins. grid (Word grid, always two teams, from 4 players): 25 words, one player of each team knows whose they are and gives a clue of one word and a number, the team takes words, and one of them is a trap that loses the game. About each other, from 3: said (Who said that?: everyone answers a personal question, then the others pick who wrote each answer), truths (Two truths and a lie: everyone writes three things about themselves, the others pick the false one), likely (Most likely to: everyone votes for the player a sentence fits best, and voting with the most gives a point). closest (Closest guess, from 3): everyone writes a number as the answer to a question, then all see the numbers and pick the closest. line (One line each, 4 to 12): as odd, with one shared drawing instead of hints, a line each in turn, two times round. tune (from 2, Guess the tune): the app plays a well-known melody, and everyone taps its title among four on their own screen; the points are as in the quiz. lang: the language of the letters, the strange words and the ready questions. A game left in the middle goes on, unless restart is true. An open story, investigation, bingo or hidden role game is put away. A Control token is needed. */
+  openPartyGame<T = unknown>(input: OpenPartyGameInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/party/open`, input) as Promise<T>;
+  }
+
+  /** Join a team in the party game. The caller's team (from 0), or null to only watch. A game without teams takes everyone, up to its most players. In the lobby whoever opened the game can put others in a team too, by peerId. Everyone at the table plays unless they say so; whoever comes when the game goes on joins with this. A Control token is needed. */
+  sitInPartyGame<T = unknown>(input: SitInPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/seat`, input) as Promise<T>;
+  }
+
+  /** Go on in the party game. The next step: starts the game from the lobby, starts the turn of the player who is up (stage ready; that player or whoever opened the game), ends the writing or the vote before the clock does, or goes on from what is shown to the next round, page, answer or player. Those are for whoever opened the game. In odd the player who is up goes on once their hint is said; in grid (stage turn) anyone of the team that guesses, but its clue giver, stops its turn. In bluff whoever opened the game goes on for a player who does not bid, in line once their line is drawn. A Control token is needed. */
+  goOnInPartyGame<T = unknown>(input: GoOnInPartyGameInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/party/go-on`, input) as Promise<T>;
+  }
+
+  /** Write in the party game. What the caller writes in stage write: 3 words (rounds), an answer for each category in their order (categories), a false definition of at most 160 characters (define), a sentence (pass), one word as a clue for the player who is up (clue), the clue of the player who is up (mind), a number such as 1500 or 2.7, in the unit the question names (closest), a short answer to the question in word (said), two true things about the caller and then the lie (truths), or in grid the clue: two texts, one word and for how many words it is, "0" to "9". done: true when it is finished; without it the text is a draft that counts when the time is up. In categories done stops the others after a few seconds and needs every answer. Write only what the player told you: inventing it is their game. A Control token is needed. */
+  writeInPartyGame<T = unknown>(input: WriteInPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/writing`, input) as Promise<T>;
+  }
+
+  /** Draw in the party game. A stroke on the caller's drawing, when it is their turn to draw. line: c, the pen from 0 (#2b2b35, #c62828, #2f7fd1, #2f9e5b, #e09a12, #8a5a34, eraser), w, its width, and p, points as x,y,x,y on a square paper 1000 wide. on: true adds the points to the last line. undo takes the last line away, clear all of them. In line the player who is up has one line in their own pen (c and w are not used), which undo takes back; party.go ends the turn. A Control token is needed. */
+  drawInPartyGame<T = unknown>(input: DrawInPartyGameInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/party/drawing`, input) as Promise<T>;
+  }
+
+  /** Mark a word in the party game. During a turn: the word was guessed or skipped, said by the player who has it (in who, in clue and for the last guess of a found odd one in odd and line, by anyone else who plays), or slip, when someone of another team heard them say the word itself. A Control token is needed. */
+  markPartyWord<T = unknown>(input: MarkPartyWordInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/party/word`, input) as Promise<T>;
+  }
+
+  /** Correct a word of the last turn. In stage ready, before the next turn starts: whether word `index` of list was guessed. By whoever had the turn or opened the game. A Control token is needed. */
+  correctPartyWord<T = unknown>(input: CorrectPartyWordInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/word`, input) as Promise<T>;
+  }
+
+  /** Vote in the party game. In stage vote. define: the option (from 0) the caller takes for the true meaning, not their own. odd and line: the seat of the player they suspect. closest: the place in guesses (from 0) of the number they believe is closest, their own allowed. said: the seat of who wrote the answer in options. truths: which of options is the lie, from 0. likely: the seat of the player the sentence in word fits best, themselves too. quiz and tune: the answer (from 0), only the first one counts. mind: where on the scale the clue is, 0 (first end) to 100. grid, in stage turn, by the team that guesses but its clue giver: the word (from 0, its place in cards); the first time marks it for the team, a second time on the marked word takes it. Choose only what the player told you. A Control token is needed. */
+  voteInPartyGame<T = unknown>(input: VoteInPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/vote`, input) as Promise<T>;
+  }
+
+  /** Bid in Liar's dice. In bluff, stage turn, by the player who is up. count and face: there are at least that many dice with that face (2 to 6) at the whole table, ones counted as any face; higher than the last bid, so more dice, or as many with a higher face. Without both: call the bluff of the last bid. Bid only what the player told you. A Control token is needed. */
+  bidInPartyGame<T = unknown>(input: BidInPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/bid`, input) as Promise<T>;
+  }
+
+  /** Object to an answer. In Names, places, things, stage show: the caller finds an answer of another player (their seat, and the category from 0) wrong, or no longer (on: false). It gives no points when more than half of the others object. A Control token is needed. */
+  objectInPartyGame<T = unknown>(input: ObjectInPartyGameInput): Promise<T> {
+    return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/party/objection`, input) as Promise<T>;
+  }
+
+  /** Write a quiz. Writes a quiz for this gameset, to play with open_party_game (kind quiz, quiz: its name), or replaces the one by that name. questions: up to 40, each with its answers, the right one first and then one to three wrong ones; the table mixes them. A question has at most 160 characters, an answer 80. Be sure of every right answer, and that no wrong one is right too. For a campaign, ask about what the group lived through. A person who will play it should not hear the questions. A gameset keeps 20. A Control token is needed. */
+  saveQuiz<T = unknown>(name: string, input: SaveQuizInput): Promise<T> {
+    return this.call(
+      "PUT",
+      `/tables/${encodeURIComponent(this.name)}/party/quizzes/${encodeURIComponent(name)}`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Read a written quiz. A quiz written for this gameset, whole, the right answer of each question first: read it to change it, and tell a person who will play it nothing of what is in it. The ready questions cannot be read. A Read token is enough. */
+  getQuiz<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/party/quizzes/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Remove a written quiz. Removes a quiz written for this gameset. undo brings it back. A Control token is needed. */
+  removeQuiz<T = unknown>(name: string): Promise<T> {
+    return this.call(
+      "DELETE",
+      `/tables/${encodeURIComponent(this.name)}/party/quizzes/${encodeURIComponent(name)}`,
+    ) as Promise<T>;
+  }
+
+  /** Look at the secret errands. The game of secret errands as the caller sees it: mine (your open errands; asked: who has to confirm one), asks (what you have to answer: a claim says you fell for an errand, a guess says somebody told you out loud what you are up to), players with their number, score and peerId while at the table, news (what worked, latest first), left (milliseconds) and, once over, secrets (what everyone was still trying). texts says what each errand asks for. lead: you can end it. Your errands are a secret: tell them to nobody but the person you help, and never put them on the board or in a message to the table. A Read token is enough. */
+  getErrands<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/errands`) as Promise<T>;
+  }
+
+  /** End the secret errands. Ends the round for everyone, which shows the errands that were left; called again, it puts the finished round away. Only whoever started it can (anyone, if they are away). A Control token is needed. */
+  endErrands<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/errands`) as Promise<T>;
+  }
+
+  /** Start secret errands. Starts a party game that runs behind whatever else the table does: each player gets 5 secret errands, small things to get another player to do unnoticed, worth 1 or 2 points. You are in it; the others join on their own device, and who played the last round is in again. kind: room (everyone in one place; who sits elsewhere gets errands for a call), call (a video call) or session (errands for characters, during a role-playing session). minutes: how long it lasts; left out, until end_errands. While a round is running only whoever started it can start another. A Control token is needed. */
+  openErrands<T = unknown>(input: OpenErrandsInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/open`, input) as Promise<T>;
+  }
+
+  /** Join the secret errands. Gives you, the caller, 5 errands in the round that is running. Joining late is fine. A Control token is needed. */
+  joinErrands<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/join`) as Promise<T>;
+  }
+
+  /** Swap a secret errand. Trades one of your open errands (its id) for another, up to 2 times a round. A Control token is needed. */
+  swapErrand<T = unknown>(input: SwapErrandInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/swap`, input) as Promise<T>;
+  }
+
+  /** Say a secret errand worked. Says that you got a player (their number in players) to do one of your errands. They are asked on their own device: a yes gives you the points, a no takes the errand away, since they know it now, and brings another. Only when the person you help says it happened. A Control token is needed. */
+  claimErrand<T = unknown>(input: ClaimErrandInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/claim`, input) as Promise<T>;
+  }
+
+  /** Catch a player on an errand. For when the person you help has said out loud what they think a player is trying to do. That player is asked: a right guess takes their errand away and gives 1 point, a wrong one costs 1. One guess at a time. A Control token is needed. */
+  guessErrand<T = unknown>(input: GuessErrandInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/guess`, input) as Promise<T>;
+  }
+
+  /** Answer about a secret errand. Answers one of your asks by its number, as the person you help tells you. A claim: yes when you did it. A guess: yes with errand, the id of yours they guessed, or yes: false when they guessed none. A Control token is needed. */
+  answerErrand<T = unknown>(input: AnswerErrandInput): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/errands/answer`, input) as Promise<T>;
   }
 
   /** Get the table's safety tools. Whether the scene is paused; the table's lines (kept out of the game) and veils (can happen, but off screen) as `items`; and the stars and wishes as `rounds`, newest first. Respect the lines and veils in everything you prepare. A Read token is enough. */
