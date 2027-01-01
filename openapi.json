@@ -296,7 +296,7 @@
       "get": {
         "operationId": "get_table",
         "summary": "Get the table",
-        "description": "The table now: plan and lock, who is there, background, spotlight, initiative, how much is on the board, and `storage`: bytes `used` of the table's `cap` (pictures and gamesets fill it).",
+        "description": "The table now: plan and lock, who is there (a person's sheetData only when they let others read their sheet, sheetOpen), background, spotlight, initiative, how much is on the board, and `storage`: bytes `used` of the table's `cap` (pictures and gamesets fill it).",
         "tags": [
           "Table and scene"
         ],
@@ -3974,7 +3974,7 @@
       "patch": {
         "operationId": "set_my_look",
         "summary": "Change my look",
-        "description": "Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or SVG markup you draw yourself, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetData (the sheet's values by field id, the whole set each time; get_my_setup shows them) and the filter-* video filters.",
+        "description": "Changes only the fields given: avatar ('find: <who, in English>' picks a fitting freely licensed picture, or SVG markup you draw yourself, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 1 MB; null removes it), avatarActive, titleActive and tableActive (which parts show), title, subtitle, font sizes, stats (up to 12 label/value pairs), statsPreset (the game's tag from list_games, with stats set to its stat labels), sheet (a link to the character sheet, http or https, null removes it), sheetGame (the game tag whose sheet the character follows, list_games says which games have their own; 'link' shows the sheet link instead) with sheetPatch (the sheet's values by field id, only the ones to change, null clears one; the rest stays as the player left it) or sheetData (the whole set, in place of all there was; get_my_setup shows them), sheetOpen (true lets the others at the table read this character's sheet; off at first, so change it only when the user asks), the filter-* video filters, and character (the name of the character these changes are for, when that is another one of yours than the one on your tile).",
         "tags": [
           "My setup"
         ],
@@ -4109,6 +4109,42 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "sheetPatch": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9-]{1,40}$"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 8000
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "character": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "sheetOpen": {
+                    "type": [
+                      "boolean",
+                      "null"
                     ]
                   },
                   "filter-blur": {
@@ -5505,7 +5541,7 @@
       "put": {
         "operationId": "save_scene",
         "summary": "Save a scene",
-        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running) and party (the open game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
+        "description": "Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. social: a hidden role game (kind as in open_hidden_role_game) in the same way, instead of a party game; whoever plays the scene deals the roles. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running), party (the open game) and social (the open hidden role game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each.",
         "tags": [
           "Saved scenes"
         ],
@@ -5924,13 +5960,31 @@
                           "likely",
                           "closest",
                           "line",
-                          "tune"
+                          "tune",
+                          "lanterns"
                         ]
                       },
                       "quiz": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 60
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "social": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "werewolves",
+                          "mafia",
+                          "agents",
+                          "court"
+                        ]
                       }
                     },
                     "required": [
@@ -5954,7 +6008,8 @@
                         "story",
                         "investigation",
                         "errands",
-                        "party"
+                        "party",
+                        "social"
                       ]
                     }
                   }
@@ -5982,7 +6037,7 @@
       "patch": {
         "operationId": "change_scene",
         "summary": "Change a saved scene",
-        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands and party, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
+        "description": "Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, \"\" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands, party and social, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene.",
         "tags": [
           "Saved scenes"
         ],
@@ -6042,7 +6097,8 @@
                         "story",
                         "investigation",
                         "errands",
-                        "party"
+                        "party",
+                        "social"
                       ]
                     }
                   }
@@ -6119,7 +6175,7 @@
       "post": {
         "operationId": "apply_scene",
         "summary": "Play a saved scene",
-        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
+        "description": "Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game or hidden role game. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it.",
         "tags": [
           "Saved scenes"
         ],
@@ -7505,6 +7561,72 @@
           }
         }
       },
+      "patch": {
+        "operationId": "rename_character",
+        "summary": "Rename a character",
+        "description": "Gives one of your characters another name (`newName`); its picture, stats and sheet stay, and so does its place in your list. The title on your tile changes too when it was the old name, and so does the turn order.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.rename",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "newName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "operationId": "remove_character",
         "summary": "Remove a character",
@@ -7584,6 +7706,122 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/characters/elsewhere": {
+      "get": {
+        "operationId": "list_characters_elsewhere",
+        "summary": "List my characters at my other tables",
+        "description": "Without `from`: your other tables (`table`, your `label`, `lastUsedAt`), the last used first. With `from` (a `table` of that list): your own characters there, each with its gameset. Bring one here with characters.bring.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.elsewhere",
+        "x-level": "read",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, as JSON"
+          },
+          "default": {
+            "description": "Refused: `{error: {code, message}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tables/{table}/characters/bring": {
+      "post": {
+        "operationId": "bring_character",
+        "summary": "Bring a character from another table",
+        "description": "Copies one of your own characters from another of your tables (`from`, `name`, as characters.elsewhere lists them; `gameset`: its id, when two have that name) to this one, with its picture, stats and sheet, and puts it on your tile. The original stays as it is, and what your tile showed is kept as a character. Up to 12 characters each; other tables can be read 300 times a day.",
+        "tags": [
+          "Characters"
+        ],
+        "x-action": "characters.bring",
+        "x-level": "control",
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The table: its name, or the code of a free table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "gameset": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "name",
+                  "from"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The result, as JSON"
@@ -11199,7 +11437,7 @@
       "put": {
         "operationId": "answer_in_hidden_role_game",
         "summary": "Answer in the hidden role game",
-        "description": "The caller's answer to what they are asked (ask in get_hidden_role_game): true or false for a yesNo one, else a list of seats, from least to most of them ([] where nobody can be chosen). turn: the one the game had when they decided. It can change until everyone has answered. Only answer what the player told you: choosing is their game.",
+        "description": "The caller's answer to what they are asked (ask in get_hidden_role_game): true or false for a yesNo one, else a list of seats, from least to most of them ([] where nobody can be chosen). turn: the one the game had when they decided. It can change until everyone at the table has answered. Only answer what the player told you: choosing is their game.",
         "tags": [
           "Hidden role games"
         ],
@@ -11274,7 +11512,7 @@
       "post": {
         "operationId": "go_on_in_hidden_role_game",
         "summary": "Go on without the missing answers",
-        "description": "Ends the present stage with the answers there are, when someone is away. Only whoever opened the game can, and only when they ask for it.",
+        "description": "Ends the present stage with the answers there are, when someone at the table does not answer (the game does not wait for who left). Only whoever opened the game can, and only when they ask for it.",
         "tags": [
           "Hidden role games"
         ],
@@ -11332,7 +11570,7 @@
       "get": {
         "operationId": "get_party_game",
         "summary": "Look at the party game",
-        "description": "The open party game as the caller sees it: kind, stage (lobby, write, ready, turn, vote, show, over), step (send it back with what the caller does), the players by seat with their team or score, left (milliseconds on the clock), quizzes (those written for this gameset), whose turn it is (up), and what they may see of the words, answers, definitions, clues, guesses and drawings. A word is a secret, and so are the target in mind, who is the odd one (odd and line), the caller's dice in bluff, whose words they are in grid and which text is the caller's own (options, mine), and tune, the notes of the melody to guess: tell it only to the caller, and never put it on the board, in a roll or anywhere others can see.",
+        "description": "The open party game as the caller sees it: kind, stage (lobby, write, ready, turn, vote, show, over), step (send it back with what the caller does), the players by seat with their team or score, left (milliseconds on the clock), quizzes (those written for this gameset), whose turn it is (up), and what they may see of the words, answers, definitions, clues, guesses and drawings. A word is a secret, and so are the target in mind, who is the odd one (odd and line), the caller's dice in bluff, whose words they are in grid and which text is the caller's own (options, mine), and tune, the notes of the melody to guess. lanterns is the board of Six lanterns, by team or, without teams, by seat: at (the post each is at), lit (their themes, from 0: world, nature, culture, myths, past, food), sparks (at most 3). book: once pass is over, the sentence to look at again with its drawings (from 1, one for each player); its lines are as in draw_in_party_game. Tell a secret only to the caller, and never put it on the board, in a roll or anywhere others can see.",
         "tags": [
           "Party games"
         ],
@@ -11346,6 +11584,16 @@
             "schema": {
               "type": "string",
               "description": "The table: its name, or the code of a free table"
+            }
+          },
+          {
+            "name": "book",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           }
         ],
@@ -11404,7 +11652,7 @@
       "put": {
         "operationId": "set_party_game",
         "summary": "Choose how the party game is played",
-        "description": "In the lobby, by whoever opened the game; only what is given changes. words: the list (explain, draw, clue, odd, line and grid: easy, medium, hard, fantasy; mime: act, fantasy; who: who, fantasy). seconds: of a turn. goal: points to win for a team. teams: 2 to 4, in grid always 2. rounds: of categories, define, clue, odd, mind, line, closest, said and likely. For quiz and tune 10, 5, 15, 20 questions or melodies. quiz: the ready questions (mix, world, nature, culture, myths), or the name of a quiz written with save_quiz, which is played whole. categories: 3 to 6 of the list, for Names, places, things.",
+        "description": "In the lobby, by whoever opened the game; only what is given changes. words: the list (explain, draw, clue, odd, line and grid: easy, medium, hard, fantasy; mime: act, fantasy; who: who, fantasy). seconds: of a turn. goal: points to win for a team. teams: 2 to 4, in grid always 2; in lanterns also 1, everyone on their own (at most 8 players). rounds: of categories, define, clue, odd, mind, line, closest, said and likely. For quiz and tune 10, 5, 15, 20 questions or melodies, for lanterns how many to light (6, 4, 3). quiz: the ready questions (mix, world, nature, culture, myths, past, food), or the name of a quiz written with save_quiz, which is played whole. categories: 3 to 6 of the list, for Names, places, things.",
         "tags": [
           "Party games"
         ],
@@ -11452,7 +11700,7 @@
                   },
                   "teams": {
                     "type": "integer",
-                    "minimum": 2,
+                    "minimum": 1,
                     "maximum": 4
                   },
                   "rounds": {
@@ -11508,7 +11756,7 @@
       "post": {
         "operationId": "open_party_game",
         "summary": "Open a party game",
-        "description": "Puts a game on everyone's screen, in its lobby. In teams, against the clock, from 4 players: explain (say what the word is without saying it), draw, mime, who (hold the phone to your forehead, your team gives hints), rounds (Three rounds: players write the words, then explain them, then one word each, then mime). Everyone writes on their own screen: categories (Names, places, things: one letter, several categories, from 2 players), define (False definitions: invent a meaning for a strange word, from 3), pass (Pass the drawing: a sentence is drawn, the drawing described, and so on, from 3). Everyone on their own, out loud, from 3 players: clue (One-word clues: one guesses, the others write one word each, the same clue twice does not count, all play together), odd (Odd one out: all but one know the word, each says a hint, then all vote), mind (Read my mind: one writes a clue for a hidden point on a scale such as cold/hot, the others place it from 0 to 100). quiz (from 2): each question has up to four answers, everyone taps one on their own screen, and a fast right one is worth more; `quiz` says which questions, as in set_party_game. bluff (Liar's dice, from 2, everyone on their own): each has 5 dice only they see and bids how many of a face there are at the whole table, ones counting as any; whoever is wrong when a bid is called loses a die, and the last with dice wins. grid (Word grid, always two teams, from 4 players): 25 words, one player of each team knows whose they are and gives a clue of one word and a number, the team takes words, and one of them is a trap that loses the game. About each other, from 3: said (Who said that?: everyone answers a personal question, then the others pick who wrote each answer), truths (Two truths and a lie: everyone writes three things about themselves, the others pick the false one), likely (Most likely to: everyone votes for the player a sentence fits best, and voting with the most gives a point). closest (Closest guess, from 3): everyone writes a number as the answer to a question, then all see the numbers and pick the closest. line (One line each, 4 to 12): as odd, with one shared drawing instead of hints, a line each in turn, two times round. tune (from 2, Guess the tune): the app plays a well-known melody, and everyone taps its title among four on their own screen; the points are as in the quiz. lang: the language of the letters, the strange words and the ready questions. A game left in the middle goes on, unless restart is true. An open story, investigation, bingo or hidden role game is put away.",
+        "description": "Puts a game on everyone's screen, in its lobby. In teams, against the clock, from 4 players: explain (say what the word is without saying it), draw, mime, who (hold the phone to your forehead, your team gives hints), rounds (Three rounds: players write the words, then explain them, then one word each, then mime). Everyone writes on their own screen: categories (Names, places, things: one letter, several categories, from 2 players), define (False definitions: invent a meaning for a strange word, from 3), pass (Pass the drawing: a sentence is drawn, the drawing described, and so on, from 3). Everyone on their own, out loud, from 3 players: clue (One-word clues: one guesses, the others write one word each, the same clue twice does not count, all play together), odd (Odd one out: all but one know the word, each says a hint, then all vote), mind (Read my mind: one writes a clue for a hidden point on a scale such as cold/hot, the others place it from 0 to 100). quiz (from 2): each question has up to four answers, everyone taps one on their own screen, and a fast right one is worth more; `quiz` says which questions, as in set_party_game. bluff (Liar's dice, from 2, everyone on their own): each has 5 dice only they see and bids how many of a face there are at the whole table, ones counting as any; whoever is wrong when a bid is called loses a die, and the last with dice wins. grid (Word grid, always two teams, from 4 players): 25 words, one player of each team knows whose they are and gives a clue of one word and a number, the team takes words, and one of them is a trap that loses the game. About each other, from 3: said (Who said that?: everyone answers a personal question, then the others pick who wrote each answer), truths (Two truths and a lie: everyone writes three things about themselves, the others pick the false one), likely (Most likely to: everyone votes for the player a sentence fits best, and voting with the most gives a point). closest (Closest guess, from 3): everyone writes a number as the answer to a question, then all see the numbers and pick the closest. line (One line each, 4 to 12): as odd, with one shared drawing instead of hints, a line each in turn, two times round. tune (from 2, Guess the tune): the app plays a well-known melody, and everyone taps its title among four on their own screen; the points are as in the quiz. lanterns (Six lanterns, from 2, on their own or in teams): a quiz on a board, a ring of lamp posts with six themes. Whoever is up throws a die and walks that many posts either way; everyone answers the question of that theme. A right answer lights the lantern of that theme for whoever is up and gives the others a spark, a step more or less after a later throw. With all lanterns lit, a right answer to one last question wins. lang: the language of the letters, the strange words and the ready questions. A game left in the middle goes on, unless restart is true. An open story, investigation, bingo or hidden role game is put away.",
         "tags": [
           "Party games"
         ],
@@ -11554,7 +11802,8 @@
                       "likely",
                       "closest",
                       "line",
-                      "tune"
+                      "tune",
+                      "lanterns"
                     ]
                   },
                   "quiz": {
@@ -11675,7 +11924,7 @@
       "post": {
         "operationId": "go_on_in_party_game",
         "summary": "Go on in the party game",
-        "description": "The next step: starts the game from the lobby, starts the turn of the player who is up (stage ready; that player or whoever opened the game), ends the writing or the vote before the clock does, or goes on from what is shown to the next round, page, answer or player. Those are for whoever opened the game. In odd the player who is up goes on once their hint is said; in grid (stage turn) anyone of the team that guesses, but its clue giver, stops its turn. In bluff whoever opened the game goes on for a player who does not bid, in line once their line is drawn.",
+        "description": "The next step: starts the game from the lobby, starts the turn of the player who is up (stage ready; that player or whoever opened the game), ends the writing or the vote before the clock does, or goes on from what is shown to the next round, page, answer or player. Those are for whoever opened the game. In odd the player who is up goes on once their hint is said; in grid (stage turn) anyone of the team that guesses, but its clue giver, stops its turn. In lanterns (stages ready and show) the player who is up throws the die with this. In bluff whoever opened the game goes on for a player who does not bid, in line once their line is drawn.",
         "tags": [
           "Party games"
         ],
@@ -12032,7 +12281,7 @@
       "put": {
         "operationId": "vote_in_party_game",
         "summary": "Vote in the party game",
-        "description": "In stage vote. define: the option (from 0) the caller takes for the true meaning, not their own. odd and line: the seat of the player they suspect. closest: the place in guesses (from 0) of the number they believe is closest, their own allowed. said: the seat of who wrote the answer in options. truths: which of options is the lie, from 0. likely: the seat of the player the sentence in word fits best, themselves too. quiz and tune: the answer (from 0), only the first one counts. mind: where on the scale the clue is, 0 (first end) to 100. grid, in stage turn, by the team that guesses but its clue giver: the word (from 0, its place in cards); the first time marks it for the team, a second time on the marked word takes it. Choose only what the player told you.",
+        "description": "In stage vote. define: the option (from 0) the caller takes for the true meaning, not their own. odd and line: the seat of the player they suspect. closest: the place in guesses (from 0) of the number they believe is closest, their own allowed. said: the seat of who wrote the answer in options. truths: which of options is the lie, from 0. likely: the seat of the player the sentence in word fits best, themselves too. quiz and tune: the answer (from 0), only the first one counts. lanterns: in stage turn, by the player who is up, the post to go to (0 to 17, one of lanterns.ways, which says how many sparks each takes), and in stage vote the answer. mind: where on the scale the clue is, 0 (first end) to 100. grid, in stage turn, by the team that guesses but its clue giver: the word (from 0, its place in cards); the first time marks it for the team, a second time on the marked word takes it. Choose only what the player told you.",
         "tags": [
           "Party games"
         ],
