@@ -21,6 +21,109 @@ export type LiveEventsInput = {
   events?: string;
 };
 
+/** What `tellRoll` takes. */
+export type TellRollInput = {
+  name?: string;
+  player?: string;
+  label?: string;
+  dice: {
+    die:
+      | "AchtungCthulhuChallengeDie"
+      | "AchtungCthulhuTestDie"
+      | "AGEDie"
+      | "AgonDie"
+      | "AlienRPGDie"
+      | "AvatarDie"
+      | "BladesDie"
+      | "BrokenCompassDie"
+      | "BrokenCompassLuckCoin"
+      | "CBRPNKDie"
+      | "CityOfMistDie"
+      | "Coin"
+      | "CthulhuDarkDie"
+      | "CustomDie"
+      | "Deck"
+      | "ExpanseDie"
+      | "FantasyWorldDie"
+      | "FlavoredDie"
+      | "CallOfCthulhuDie"
+      | "CallOfCthulhuCoin"
+      | "FudgeDie"
+      | "LFRDie"
+      | "OrdemParanormalDie"
+      | "PolyDie"
+      | "SeventhSeaDie"
+      | "SixBulletsDie"
+      | "SpireDie"
+      | "HeartDie"
+      | "ValravenDie"
+      | "VampireDie"
+      | "VampireNumberDie"
+      | "VampireV20Die"
+      | "BriscolaDeck"
+      | "JokerDeck"
+      | "CustomDeck"
+      | "ItalianDeck"
+      | "TarotDeck"
+      | "MinorArcanaDeck"
+      | "MajorArcanaDeck"
+      | "GeneratedDie"
+      | "OGL5eDie"
+      | "SavageWorldsDie"
+      | "PathfinderDie"
+      | "COFantasyDie"
+      | "DungeonWorldDie"
+      | "DeltaGreenDie"
+      | "WarhammerDie"
+      | "ShadowrunDie"
+      | "WorldOfDarknessDie"
+      | "TenCandlesDie"
+      | "KnightsOfTheRoundDie"
+      | "GenesysDie"
+      | "StarWarsDie"
+      | "OneRingFeatDie"
+      | "OneRingSuccessDie"
+      | "DaggerheartDie"
+      | "DrawSteelDie"
+      | "MutantChroniclesDie"
+      | "FabulaUltimaDie"
+      | "CosmereDie"
+      | "DiceChainDie"
+      | "TwoD20Die";
+    name: string;
+    attrs?: {
+      "die-size"?: string;
+      "display-name"?: string;
+      "has-sum"?: string;
+      "takes-modifier"?: string;
+      mod?: string;
+      name?: string;
+      color?: string;
+      flavor?: string;
+      finish?: string;
+    };
+    modifier?: number;
+    values: string[];
+  }[];
+  modifier?: number;
+  group?: {
+    consolidation?: "name" | "size";
+    sum?: boolean;
+    sorting?: "ascending" | "descending";
+    total?: "sum" | "highest" | "lowest";
+    keep?: {
+      n: number;
+      of: "highest" | "lowest";
+      only?: string;
+    };
+    read?: {
+      kind: string;
+      n?: Record<string, number>;
+      s?: Record<string, string>;
+    };
+  };
+};
+
 /** What `setBackground` takes. */
 export type SetBackgroundInput = {
   id: "none" | "wood" | "felt" | "slate" | "parchment" | "starry" | "tavern" | "custom";
@@ -124,6 +227,12 @@ export type PickSessionTimeInput = {
   at: number;
 };
 
+/** What `getBoard` takes. */
+export type GetBoardInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
 /** What `addToBoard` takes. */
 export type AddToBoardInput = {
   id?: string;
@@ -135,6 +244,7 @@ export type AddToBoardInput = {
   text?: string;
   color?: string;
   image?: string;
+  note?: string;
   credit?: {
     author?: string;
     licence?: string;
@@ -165,6 +275,7 @@ export type AddToBoardInput = {
     day?: number;
   };
   uncovered?: unknown[][];
+  walls?: string[];
   map?: Record<string, unknown>;
   hidden?: boolean;
   to?: string;
@@ -173,6 +284,8 @@ export type AddToBoardInput = {
   scene?: boolean;
   candles?: string;
   tower?: Record<string, unknown>;
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
 };
 
 /** What `changeBoardItem` takes. */
@@ -187,6 +300,20 @@ export type ChangeBoardItemInput = {
   hidden?: boolean;
   to?: string | null;
   live?: boolean;
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
+/** What `removeFromBoard` takes. */
+export type RemoveFromBoardInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
+/** What `bringToFront` takes. */
+export type BringToFrontInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
 };
 
 /** What `showItem` takes. */
@@ -208,6 +335,8 @@ export type DrawMapInput = {
 
 /** What `changeMap` takes. */
 export type ChangeMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
   map?: string;
   place?: string;
   zoom?: number;
@@ -227,8 +356,16 @@ export type ChangeMapInput = {
   };
 };
 
+/** What `getWholePicture` takes. */
+export type GetWholePictureInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
 /** What `cutPicture` takes. */
 export type CutPictureInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
   w: number;
   h: number;
   rim: number;
@@ -237,6 +374,8 @@ export type CutPictureInput = {
 
 /** What `pinMap` takes. */
 export type PinMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
   pin?: string;
   add?: true;
   place?: string;
@@ -250,8 +389,16 @@ export type PinMapInput = {
   hidden?: boolean;
 };
 
+/** What `unpinMap` takes. */
+export type UnpinMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
 /** What `routeMap` takes. */
 export type RouteMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
   route?: string;
   add?: true;
   through?: string[];
@@ -261,8 +408,16 @@ export type RouteMapInput = {
   hidden?: boolean;
 };
 
+/** What `unrouteMap` takes. */
+export type UnrouteMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
+};
+
 /** What `measureMap` takes. */
 export type MeasureMapInput = {
+  /** The name of one of your saved scenes: works on its prepared board (ids from get_scene), not on the table's, and nobody else sees any of it */
+  inScene?: string;
   through: string;
 };
 
@@ -615,18 +770,12 @@ export type AddWebhookInput = {
   format?: "json" | "discord";
 };
 
-/** What `getScenePicture` takes. */
-export type GetScenePictureInput = {
-  board?: number;
-};
-
 /** What `saveScene` takes. */
 export type SaveSceneInput = {
   background?: Record<string, unknown>;
   music?: Record<string, unknown>;
   ambience?: string[];
   look?: Record<string, unknown>;
-  note?: string;
   board?: {
     kind: "note" | "picture" | "token";
     x: number;
@@ -636,6 +785,7 @@ export type SaveSceneInput = {
     text?: string;
     color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
     image?: string;
+    note?: string;
     credit?: {
       author?: string;
       licence?: string;
@@ -666,6 +816,7 @@ export type SaveSceneInput = {
       day?: number;
     };
     uncovered?: unknown[][];
+    walls?: string[];
     hidden?: boolean;
     to?: string;
   }[];
@@ -719,26 +870,6 @@ export type SaveSceneInput = {
   social?: {
     kind: "werewolves" | "mafia" | "agents" | "court";
   };
-  now?: (
-    | "background"
-    | "music"
-    | "ambience"
-    | "look"
-    | "board"
-    | "trackers"
-    | "initiative"
-    | "characters"
-    | "story"
-    | "investigation"
-    | "errands"
-    | "party"
-    | "social"
-  )[];
-};
-
-/** What `changeScene` takes. */
-export type ChangeSceneInput = {
-  newName?: string;
   note?: string;
   now?: (
     | "background"
@@ -755,6 +886,152 @@ export type ChangeSceneInput = {
     | "party"
     | "social"
   )[];
+  empty?: true;
+};
+
+/** What `changeScene` takes. */
+export type ChangeSceneInput = {
+  newName?: string;
+  background?: Record<string, unknown>;
+  music?: Record<string, unknown>;
+  ambience?: string[];
+  look?: Record<string, unknown>;
+  board?: {
+    kind: "note" | "picture" | "token";
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    text?: string;
+    color?: "#f5a623" | "#6fb3ff" | "#f3ecee" | "#e5483d" | "#8fd18f" | "#c9a7ff" | "#f6d365" | "#f4b6c6";
+    image?: string;
+    note?: string;
+    credit?: {
+      author?: string;
+      licence?: string;
+      licenceUrl?: string;
+      source?: string;
+    };
+    pins?: {
+      place: string;
+      text?: string;
+      note?: string;
+      opens?: string;
+      color?: string;
+      icon?: string;
+      shape?: "pin" | "round" | "square" | "bare";
+      size?: "medium" | "small" | "large";
+      hidden?: boolean;
+    }[];
+    routes?: {
+      through: string[];
+      text?: string;
+      color?: string;
+      dashed?: boolean;
+      hidden?: boolean;
+    }[];
+    scale?: {
+      unit?: "m" | "ft" | "km" | "mi";
+      across?: number;
+      day?: number;
+    };
+    uncovered?: unknown[][];
+    walls?: string[];
+    hidden?: boolean;
+    to?: string;
+  }[];
+  trackers?: {
+    kind: "clock" | "tokens" | "timer";
+    name: string;
+    size?: number;
+    value?: number;
+    run?: boolean;
+  }[];
+  initiative?: {
+    name: string;
+    owner: string;
+  }[];
+  characters?: boolean;
+  story?: string;
+  investigation?: {
+    case: string;
+    lang?: "en" | "fr" | "it" | "lv" | "es" | "pt" | "ua";
+    split?: boolean;
+  };
+  errands?: {
+    kind: "room" | "call" | "session";
+    minutes?: number;
+  };
+  party?: {
+    kind:
+      | "explain"
+      | "draw"
+      | "mime"
+      | "who"
+      | "rounds"
+      | "categories"
+      | "define"
+      | "pass"
+      | "clue"
+      | "odd"
+      | "mind"
+      | "quiz"
+      | "bluff"
+      | "grid"
+      | "said"
+      | "truths"
+      | "likely"
+      | "closest"
+      | "line"
+      | "tune"
+      | "lanterns";
+    quiz?: string;
+  };
+  social?: {
+    kind: "werewolves" | "mafia" | "agents" | "court";
+  };
+  note?: string;
+  now?: (
+    | "background"
+    | "music"
+    | "ambience"
+    | "look"
+    | "board"
+    | "trackers"
+    | "initiative"
+    | "characters"
+    | "story"
+    | "investigation"
+    | "errands"
+    | "party"
+    | "social"
+  )[];
+  remove?: (
+    | "background"
+    | "music"
+    | "ambience"
+    | "look"
+    | "board"
+    | "trackers"
+    | "initiative"
+    | "characters"
+    | "story"
+    | "investigation"
+    | "errands"
+    | "party"
+    | "social"
+  )[];
+};
+
+/** What `getScenePicture` takes. */
+export type GetScenePictureInput = {
+  board?: number;
+  item?: string;
+};
+
+/** What `applyScene` takes. */
+export type ApplySceneInput = {
+  fresh?: boolean;
 };
 
 /** What `moveScene` takes. */
@@ -864,6 +1141,13 @@ export type SaveGamesetInput = {
   copy?: boolean;
 };
 
+/** What `moveToGameset` takes. */
+export type MoveToGamesetInput = {
+  stories?: string[];
+  scenes?: string[];
+  ready?: string[];
+};
+
 /** What `renameCharacter` takes. */
 export type RenameCharacterInput = {
   newName: string;
@@ -928,10 +1212,6 @@ export type SaveStoryInput = {
     gives?: string[];
     takes?: string[];
     hearts?: number;
-    secret?: {
-      text: string;
-      goodAt?: string;
-    };
     image?: string | null;
     credit?: Record<string, unknown>;
     picture?: string;
@@ -1402,6 +1682,11 @@ export class Account {
   listMusic<T = unknown>(): Promise<T> {
     return this.call("GET", `/music`) as Promise<T>;
   }
+
+  /** Send a roll to a roll address. For another program that rolls dice, such as a virtual tabletop. Make the address at the table, under Integrations, n8n, Make and API. It needs no token and answers web pages on any site (CORS), because it can only do this: add a roll that everyone at the table sees. It reads nothing, and it has no hidden rolls: do not send a secret one. name is who rolled, and player the person behind a character. The roll shows on the video of whoever sits at the table under one of these names; without both it is yours. 300 requests a minute for each address. A GET of the same address answers the table's name and the link to sit down. Whoever has the address can send rolls: revoke it in your account, under API and assistants. */
+  tellRoll<T = unknown>(key: string, input: TellRollInput): Promise<T> {
+    return this.call("POST", `/rolls/${encodeURIComponent(key)}`, input) as Promise<T>;
+  }
 }
 
 /** The calls at one table. */
@@ -1472,7 +1757,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, or the background, music and ambience before your last set_scene or apply_scene. Works once, for your latest such action only. A Control token is needed. */
+  /** Undo my last removal. Puts back what your last destructive action took away: a removed board item, your cleared pen strokes, a removed or cleared initiative order, your reset setup, a removed webhook, a removed saved scene, a shared deck you shuffled, replaced or turned off, the background, music and ambience before your last set_scene, or the scene you played last with apply_scene or next_scene: the table is again as it was before, board included. Works once, for your latest such action only. A Control token is needed. */
   undo<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/undo`) as Promise<T>;
   }
@@ -1592,16 +1877,16 @@ export class Table {
   }
 
   /** List the board. Everything on the board you can see, bottom to top: hidden items only if you put them there or they were handed to you (`to`). A Read token is enough. */
-  getBoard<T = unknown>(): Promise<T> {
-    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`) as Promise<T>;
+  getBoard<T = unknown>(input?: GetBoardInput): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
 
-  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names, like 'map: Whitechapel, London; look paper; zoom 15; no names'; with a year, 'map: Whitechapel, London; year 1888', the streets and buildings of that year (zoom 10 to 18, drawn by the volunteers of OpenHistoricalMap: some towns are complete, others nearly empty, so look at the picture); 'map: mars', 'map: moon' and 'map: earth' (from space) show those whole, 'map: Gale; type mars; zoom 5' a place there; 'map: dungeon', 'map: island' (also a coast or an inland region) and 'map: town' draw a new invented one, with look, no names, seed <number> (the same seed, the same map), labels <name>, <name> (your own names for its rooms, towns or quarters in order, an empty one stays), shown 1,2 for fog of war (the others see only those rooms, quarters or areas until change_map shows more) and settings, all optional; 'map: hex' draws a land of numbered hexes for travelling, where the group's marker stands on one: group 0505 (where it starts, else in a town), shown none for fog of war (the others then see only the hexes around the group, and more each time change_map moves it), paint forest 0505 0506 (sea, plains, forest, hills, mountains, swamp, town or place, as many paints as you like) for your own land. Settings of each: dungeon: style rooms|caves (rooms), size small|medium|large (medium), theme plain|any|crypt|temple|keep|lair|prison|mine|sewer|library|laboratory|inn|house|spaceship (any), rooms any|1-40 (any), furniture none|some|many|0-60 (none), loops none|some|many|0-20 (some), doors none|some|many|0-60 (some); island: theme plain|fantasy|modern|pirate|dark|wasteland|alien (fantasy), shape island|islands|coast|inland (island), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many|0-200 (some), forest none|some|many|0-800 (some), rivers any|0-12 (any), towns none|some|many|0-30 (some), roads none|some (none), sites none|some|many|0-30 (none); town: theme plain|medieval|desert|snow|modern|colony|ruined (medieval), size small|medium|large (medium), water none|river|coast (river), walls none|some (some), gates any|1-8 (any), quarters any|3-60 (any), houses some|many|0-2000 (many), markets any|0-6 (any), temples any|0-6 (any), castle none|some|0-6 (some), parks any|0-6 (any), fields none|some (some); hex: theme plain|fantasy|modern|pirate|dark|wasteland|alien (plain), shape island|islands|coast|inland (island), across any|10-30 (any), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many (some), forest none|some|many (some), towns none|some|many|0-30 (some), sites none|some|many|0-30 (some), roads none|some (some), sight own|near|far (near); or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. pins marks places on a map or any other picture, each with a place, text, note (more to read when it is tapped), opens (another picture on the board it leads to, by id or caption), color, icon, shape and size as in pin_map, and hidden: true for a secret pin that only you see until you reveal it; pin_map and change_map change them later. routes draws ways on it, each through 2 or more places, with text, color, dashed and hidden as in route_map; scale says how distances are told there, as in change_map. uncovered puts a picture that is not a drawn map (the GM's own map) under fog of war from the start: the parts the others see, each [left, top, right, bottom] in percent, [] for none yet; change_map uncovers more. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. A Control token is needed. */
+  /** Add to the board. Adds a note (text), a token (a label of up to 3 letters), a picture (image: 'find: <what it shows, in English>' picks a fitting freely licensed picture and credits it, in one call; 'map: <a real place, or lat,lon>' draws its street map, 4:3 (w 480, h 360 suits it), with options after semicolons: look clear, paper (old and sepia) or night, zoom 3 (a continent) to 18 (a few houses), no names, like 'map: Whitechapel, London; look paper; zoom 15; no names'; with a year, 'map: Whitechapel, London; year 1888', the streets and buildings of that year (zoom 10 to 18, drawn by the volunteers of OpenHistoricalMap: some towns are complete, others nearly empty, so look at the picture); 'map: mars', 'map: moon' and 'map: earth' (from space) show those whole, 'map: Gale; type mars; zoom 5' a place there; 'map: dungeon', 'map: island' (also a coast or an inland region) and 'map: town' draw a new invented one, with look, no names, seed <number> (the same seed, the same map), labels <name>, <name> (your own names for its rooms, towns or quarters in order, an empty one stays), shown 1,2 for fog of war (the others see only those rooms, quarters or areas until change_map shows more) and settings, all optional; 'map: hex' draws a land of numbered hexes for travelling, where the group's marker stands on one: group 0505 (where it starts, else in a town), shown none for fog of war (the others then see only the hexes around the group, and more each time change_map moves it), paint forest 0505 0506 (sea, plains, forest, hills, mountains, swamp, town or place, as many paints as you like) for your own land. Settings of each: dungeon: style rooms|caves (rooms), size small|medium|large (medium), theme plain|any|crypt|temple|keep|lair|prison|mine|sewer|library|laboratory|inn|house|spaceship (any), rooms any|1-40 (any), furniture none|some|many|0-60 (none), loops none|some|many|0-20 (some), doors none|some|many|0-60 (some); island: theme plain|fantasy|modern|pirate|dark|wasteland|alien (fantasy), shape island|islands|coast|inland (island), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many|0-200 (some), forest none|some|many|0-800 (some), rivers any|0-12 (any), towns none|some|many|0-30 (some), roads none|some (none), sites none|some|many|0-30 (none); town: theme plain|medieval|desert|snow|modern|colony|ruined (medieval), size small|medium|large (medium), water none|river|coast (river), walls none|some (some), gates any|1-8 (any), quarters any|3-60 (any), houses some|many|0-2000 (many), markets any|0-6 (any), temples any|0-6 (any), castle none|some|0-6 (some), parks any|0-6 (any), fields none|some (some); hex: theme plain|fantasy|modern|pirate|dark|wasteland|alien (plain), shape island|islands|coast|inland (island), across any|10-30 (any), size small|medium|large (medium), climate mild|snow|desert|jungle (mild), mountains none|some|many (some), forest none|some|many (some), towns none|some|many|0-30 (some), sites none|some|many|0-30 (some), roads none|some (some), sight own|near|far (near); or SVG markup you draw yourself, plain shapes and text only, with the name drawn in; or a data URL or an https link to a webp, jpeg or png, up to 1 MB; text: a short name shown on a found picture; note: up to 2000 characters to read under the picture when it is shown large) or a pen stroke (points), or a prop: a block tower (kind tower, about 260 by 380; players use pull_block) or candles (kind candles, about 420 by 100; candles: '1' for each one to light, up to ten; players use put_out_candle, and the table darkens with each). A picture's credit (author, licence, licenceUrl, source page) shows in its menu. pins marks places on a map or any other picture, each with a place, text, note (more to read when it is tapped), opens (another picture on the board it leads to, by id or caption), color, icon, shape and size as in pin_map, and hidden: true for a secret pin that only you see until you reveal it; pin_map and change_map change them later. routes draws ways on it, each through 2 or more places, with text, color, dashed and hidden as in route_map; scale says how distances are told there, as in change_map. uncovered puts a picture that is not a drawn map (the GM's own map) under fog of war from the start: the parts the others see, each [left, top, right, bottom] in percent, [] for none yet; change_map uncovers more. walls gives the walls and doors of such a picture, each as points in percent with spaces between them ('10,20 40,20 40,55'), so that fog of war goes by whole rooms: a Universal VTT file (.dd2vtt, .uvtt, .df2vtt, from Inkarnate, Dungeondraft, Dungeon Alchemist and others) has them as line_of_sight and portals, in grid squares from resolution.map_origin, and its width in squares gives scale. hidden: true keeps it to you (your prep: GM notes, NPCs for later scenes) until you reveal it with change_board_item. to (a nickname or peerId of someone at the table now) hands it to that player alone: a private note or picture that opens large on their screen, seen by you two only. scene: true makes it go away with the scene you are playing, when your next scene starts. inScene adds it to a saved scene instead, unseen until that scene plays: a player in to need not be at the table yet, and a scene the group has been in gets it too the next time it plays. A Control token is needed. */
   addToBoard<T = unknown>(input: AddToBoardInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/board/items`, input) as Promise<T>;
   }
 
-  /** Change a board item. Moves, resizes or edits one item. hidden: false reveals your hidden item to everyone, true hides your item again. to (a nickname or peerId of someone at the table now) hands your item to that player alone, as a private handout; null takes it back to only you. `live` shows a drag to the others without saving it. A Control token is needed. */
+  /** Change a board item. Moves, resizes or edits one item. hidden: false reveals your hidden item to everyone, true hides your item again. to (a nickname or peerId of someone at the table now) hands your item to that player alone, as a private handout; null takes it back to only you. `live` shows a drag to the others without saving it. inScene changes an item of a saved scene instead; if the group has been in that scene, they see the change when it starts from the beginning. A Control token is needed. */
   changeBoardItem<T = unknown>(id: string, input?: ChangeBoardItemInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1610,19 +1895,21 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Remove a board item. Takes one item off the board. A Control token is needed. */
-  removeFromBoard<T = unknown>(id: string): Promise<T> {
+  /** Remove a board item. Takes one item off the board. undo brings it back, except with inScene, which takes it out of a saved scene. A Control token is needed. */
+  removeFromBoard<T = unknown>(id: string, input?: RemoveFromBoardInput): Promise<T> {
     return this.call(
       "DELETE",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}`,
+      input,
     ) as Promise<T>;
   }
 
   /** Bring to the front. Puts one item on top of the others. A Control token is needed. */
-  bringToFront<T = unknown>(id: string): Promise<T> {
+  bringToFront<T = unknown>(id: string, input?: BringToFrontInput): Promise<T> {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/front`,
+      input,
     ) as Promise<T>;
   }
 
@@ -1646,7 +1933,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/map`, input) as Promise<T>;
   }
 
-  /** Move, zoom or replace a map. Changes what a map on the board shows, for everyone who sees it: another place in the middle, closer or further, another look. Works on every type of map and on every other picture there (an uploaded or found map of an invented land), pins stay on their spots. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on a hex map the number printed on a hex ('0505') or a name, on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. zoom: 3 (a continent) to 18 (a few houses) on a map of real places, where each step shows half as much; 1 (all of it) to 8 on the Earth from space and the Moon, 7 on Mars; 0 (the whole picture) to 4 on others. look (clear, paper, night) only on street maps, dungeons, islands, towns and hex maps; names (false leaves names or room numbers out) on all that have them. year (-3000 to 2030, below 0 before Christ) only on a map of type history, zoom 10 to 18. shown (numbers like [1, 2], or 'all') is fog of war on a dungeon, town or island you put there: the others see only those rooms, quarters or areas (on a dungeon also the corridors between them and the first steps of the next) and the pins there; give the whole list again with each one they find. draw_map tells which number is which. On a hex map the numbers are those printed on the hexes (505 for 0505), and group moves the group's marker there: '0505' or a name on the map; under fog of war what it sees from there is then shown too, so shown is only for what they learn otherwise. Only who put the map there moves the group while part of it is hidden, else anyone. On any other picture you put there (the GM's own map) uncover and cover do it: parts as [left, top, right, bottom] in percent, like uncover [[0, 0, 30, 25]], in steps of 5; the others get a picture without the covered parts and their pins. The first uncover covers all the rest, uncover [] everything; shown 'all' ends it. Your app must be open at the table once after the start, it cuts the picture (`uncut` in get_board until then: the others see it all covered). tune: sliders for how it looks, on every map and picture: brightness 40 to 160 (usual 100), contrast 40 to 160 (usual 100), saturate 0 to 200 (usual 100), sepia 0 to 100 (usual 0), hue -180 to 180 (usual 0), lettering 60 to 200 (usual 100); lettering is the size of the names on maps that have them. colors: own colours as #rrggbb, or 'usual' for the look's own, by what each type has (streets: water, land, green, buildings, roads, main, text; history: water, land, green, buildings, roads, main, text; dungeon: floor, walls, rock, water, text; island: water, land, mountains, green, buildings, lines, text; town: water, land, green, fields, buildings, roads, walls, lines, text; hex: water, land, mountains, green, buildings, lines, text). In an image field the same is 'map: town; brightness 80; color water #3a6ea5'. scale: how distances are told on it, for route_map and measure_map: unit (m, ft, km, mi; km when nothing is said), across (how wide the whole map is in that unit, only on dungeons, islands, towns, hex maps and pictures: a map of a real place has its size), day (how far the group gets in a day, for travel times); 0 takes across or day off. What is not given stays. map: instead of the rest, another map in its place, as in maps.draw ('dungeon', 'Paris; look night', 'Whitechapel, London; year 1888'): it keeps its spot, size and caption on the board, and its pins, routes and scale only between street maps of any year or on the same dungeon, island, town or hex map (same seed); a picture that is not a drawn map can't be replaced. To change one setting of a dungeon, island, town or hex map, give map with its type, seed and all settings and labels (get_board has them), on a hex map also its shown, group and paint. A Control token is needed. */
+  /** Move, zoom or replace a map. Changes what a map on the board shows, for everyone who sees it: another place in the middle, closer or further, another look. Works on every type of map and on every other picture there (an uploaded or found map of an invented land), pins stay on their spots. place: on a map of real places a name (the one nearest to what the map shows is taken: 'Royal London Hospital') or 'lat,lon', also on the Moon and Mars ('Tycho'); on a dungeon 'Room 3', on a hex map the number printed on a hex ('0505') or a name, on an island or in a town a name on it; on these and any other picture 'across,down' in percent of it as it shows whole on the board (0,0 is the top left, 50,50 the middle); on all, the text of a pin that is on it. zoom: 3 (a continent) to 18 (a few houses) on a map of real places, where each step shows half as much; 1 (all of it) to 8 on the Earth from space and the Moon, 7 on Mars; 0 (the whole picture) to 4 on others. look (clear, paper, night) only on street maps, dungeons, islands, towns and hex maps; names (false leaves names or room numbers out) on all that have them. year (-3000 to 2030, below 0 before Christ) only on a map of type history, zoom 10 to 18. shown (numbers like [1, 2], or 'all') is fog of war on a dungeon, town or island you put there: the others see only those rooms, quarters or areas (on a dungeon also the corridors between them and the first steps of the next) and the pins there; give the whole list again with each one they find. draw_map tells which number is which. On a hex map the numbers are those printed on the hexes (505 for 0505), and group moves the group's marker there: '0505' or a name on the map; under fog of war what it sees from there is then shown too, so shown is only for what they learn otherwise. Only who put the map there moves the group while part of it is hidden, else anyone. On any other picture you put there (the GM's own map) uncover and cover do it: parts as [left, top, right, bottom] in percent, like uncover [[0, 0, 30, 25]], in steps of 5; the others get a picture without the covered parts and their pins. On a picture whose walls are known (`rooms` in get_board: an imported map file, or one added with walls) parts are whole rooms: a box shows the rooms that lie mostly in it, and a point such as [40, 30, 40, 30] the room it is in. The first uncover covers all the rest, uncover [] everything; shown 'all' ends it. Your app must be open at the table once after the start, it cuts the picture (`uncut` in get_board until then: the others see it all covered). tune: sliders for how it looks, on every map and picture: brightness 40 to 160 (usual 100), contrast 40 to 160 (usual 100), saturate 0 to 200 (usual 100), sepia 0 to 100 (usual 0), hue -180 to 180 (usual 0), lettering 60 to 200 (usual 100); lettering is the size of the names on maps that have them. colors: own colours as #rrggbb, or 'usual' for the look's own, by what each type has (streets: water, land, green, buildings, roads, main, text; history: water, land, green, buildings, roads, main, text; dungeon: floor, walls, rock, water, text; island: water, land, mountains, green, buildings, lines, text; town: water, land, green, fields, buildings, roads, walls, lines, text; hex: water, land, mountains, green, buildings, lines, text). In an image field the same is 'map: town; brightness 80; color water #3a6ea5'. scale: how distances are told on it, for route_map and measure_map: unit (m, ft, km, mi; km when nothing is said), across (how wide the whole map is in that unit, only on dungeons, islands, towns, hex maps and pictures: a map of a real place has its size), day (how far the group gets in a day, for travel times); 0 takes across or day off. What is not given stays. map: instead of the rest, another map in its place, as in maps.draw ('dungeon', 'Paris; look night', 'Whitechapel, London; year 1888'): it keeps its spot, size and caption on the board, and its pins, routes and scale only between street maps of any year or on the same dungeon, island, town or hex map (same seed); a picture that is not a drawn map can't be replaced. To change one setting of a dungeon, island, town or hex map, give map with its type, seed and all settings and labels (get_board has them), on a hex map also its shown, group and paint. A Control token is needed. */
   changeMap<T = unknown>(id: string, input?: ChangeMapInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1656,14 +1943,15 @@ export class Table {
   }
 
   /** Get a covered picture whole. The whole of a picture you put under fog of war, as a data URL. The app calls it; assistants do not need it. A Read token is enough. */
-  getWholePicture<T = unknown>(id: string): Promise<T> {
+  getWholePicture<T = unknown>(id: string, input?: GetWholePictureInput): Promise<T> {
     return this.call(
       "GET",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/whole`,
+      input,
     ) as Promise<T>;
   }
 
-  /** Cut a covered picture. The squares of a picture you put under fog of war, row by row, each a small picture with rim pixels of its neighbours around it, of a picture w by h. The app calls it by itself; assistants do not need it. A Control token is needed. */
+  /** Cut a covered picture. The squares of a picture you put under fog of war, row by row, or its rooms when its walls are known, each a small picture with rim pixels of its neighbours around it, of a picture w by h. The app calls it by itself; assistants do not need it. A Control token is needed. */
   cutPicture<T = unknown>(id: string, input: CutPictureInput): Promise<T> {
     return this.call(
       "PUT",
@@ -1682,12 +1970,13 @@ export class Table {
   }
 
   /** Take a pin off a map. Removes one pin, by its id (get_board lists each map's pins). A Control token is needed. */
-  unpinMap<T = unknown>(id: string, pin: string): Promise<T> {
+  unpinMap<T = unknown>(id: string, pin: string, input?: UnpinMapInput): Promise<T> {
     return this.call(
       "DELETE",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/pins/${
         encodeURIComponent(pin)
       }`,
+      input,
     ) as Promise<T>;
   }
 
@@ -1701,12 +1990,13 @@ export class Table {
   }
 
   /** Take a route off a map. Removes one route, by its id (get_board lists each map's routes). A Control token is needed. */
-  unrouteMap<T = unknown>(id: string, route: string): Promise<T> {
+  unrouteMap<T = unknown>(id: string, route: string, input?: UnrouteMapInput): Promise<T> {
     return this.call(
       "DELETE",
       `/tables/${encodeURIComponent(this.name)}/board/items/${encodeURIComponent(id)}/routes/${
         encodeURIComponent(route)
       }`,
+      input,
     ) as Promise<T>;
   }
 
@@ -1885,16 +2175,15 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/scenes/plan`) as Promise<T>;
   }
 
-  /** Get a saved scene's picture. One picture of one of your saved scenes as a data URL: its background, or with board, the board item at that place (0 is first). The session plan view calls it; assistants do not need it. A Read token is enough. */
-  getScenePicture<T = unknown>(name: string, input?: GetScenePictureInput): Promise<T> {
+  /** Get a saved scene. One of your saved scenes as you prepared it: its note, background, music, ambience (ids as in set_ambience), look, trackers, turn order and what it opens, each as save_scene takes it, and its board items with the ids, places and sizes to change them by (change_board_item and the map tools with inScene). `picture` stands for a picture. `left`: the group was there and it comes back as they left it. `playing`: it is the one that is on. A Read token is enough. */
+  getScene<T = unknown>(name: string): Promise<T> {
     return this.call(
       "GET",
-      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/picture`,
-      input,
+      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}`,
     ) as Promise<T>;
   }
 
-  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war) that appear on the board for everyone while the scene plays and go when you play another scene; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. social: a hidden role game (kind as in open_hidden_role_game) in the same way, instead of a party game; whoever plays the scene deals the roles. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running), party (the open game) and social (the open hidden role game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
+  /** Save a scene. Keeps a scene under a name, for you only, to play later with apply_scene or next_scene. A new scene goes last in your list (move_scene changes the order). Parts: background, music, ambience and look as in set_scene (a scene without ambience leaves the loops that play as they are; [] stops them); note, your text for this scene (what happens, NPCs, secrets, rolls; up to 500 characters), shown only to you when the scene plays; board, up to 20 items as in add_to_board (note, picture, token; a picture link is fetched now, and image 'map: <real place>', 'map: <real place>; year 1888', 'map: mars', 'map: dungeon', 'map: island' or 'map: hex; shown none' draws its map now, see add_to_board; pins mark places on it, a pin with hidden: true for you only until you reveal it, and its opens can also be the caption of another picture of this scene; routes and scale as in add_to_board; uncovered puts a picture under fog of war, with walls by whole rooms) that appear on the board for everyone while the scene plays, go when you play another scene and come back with this one as the group left them; hidden: true keeps an item to you when the scene plays (a twist, a late arrival, a clue to find) until you reveal it with change_board_item hidden: false; to: a player's nickname, who need not be at the table yet, makes it a private handout: when the scene plays it opens large on that player's screen, seen by you two only. Give the look only when the plan says the GM changes their look in that scene. trackers: clocks, tokens and timers as in add_tracker that everyone sees while the scene plays and that go with the next one (trackers no scene brought stay; `run` starts a timer when the scene plays; a table shows up to 12, more are left out). initiative: the turn order the scene starts with, names as in add_to_initiative; it replaces the one on the table. characters: true puts your ready characters (save_ready_character) on the table for players to choose from when the scene plays; they stay there through the next scenes until offer_ready_characters on: false. story: the name of a gamebook story (save_story) that opens for everyone when the scene plays, where the group left it; it closes with the next scene. investigation: a crime case (case, lang and split as in open_investigation) that opens the same way instead of a story, and closes with the next scene too; lang and split count when the group has not begun it yet, and a closed case shows its end. errands: a round of secret errands (kind and minutes as in open_errands) that starts when the scene plays, unless one is running, and goes on through the next scenes. party: a party game (kind as in open_party_game) that opens in its lobby when the scene plays, instead of a story or a case, and stays until it is put away. social: a hidden role game (kind as in open_hidden_role_game) in the same way, instead of a party game; whoever plays the scene deals the roles. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation (the open one), errands (the round running), party (the open game) and social (the open hidden role game), taken as they are on the table now (timers paused; of the board: up to 20 items, those you hid still hidden, those you handed to a player still theirs, `leftOut` says how many were not kept); the scene then counts as the one playing. No parts and no now: the background, the music, the ambience and your look now; with empty: true nothing yet, to fill with change_scene and add_to_board inScene. Saving under a name that exists replaces that scene in its place. Up to 30 scenes each. A Control token is needed. */
   saveScene<T = unknown>(name: string, input?: SaveSceneInput): Promise<T> {
     return this.call(
       "PUT",
@@ -1903,7 +2192,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay. newName: refused when another scene has it. note: the new text, "" removes it. now: any of background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands, party and social, replaced by what is on the table now (`leftOut`: board items that were not kept). To write other parts anew, use save_scene. A Control token is needed. */
+  /** Change a saved scene. Changes only what is given of one of your saved scenes; the rest and its place in the list stay, and nobody else sees any of it. newName: refused when another scene has it. note: the new text, "" removes it. background, music, ambience, look, board, trackers, initiative, characters, story, investigation, errands, party, social: that part written anew, as in save_scene ([] takes out board, trackers or initiative; an empty ambience stops the loops). Board items one by one: add_to_board, change_board_item, remove_from_board, pin_map, change_map and the other map tools take inScene, with the ids from get_scene. now: any of these parts replaced by what is on the table now (`leftOut`: board items that were not kept). remove: any of them, taken out of the scene. A scene opens one of story, investigation, party and social: to put another in its place, remove the old one in the same call. Changing the scene that is on changes nothing on the table. A Control token is needed. */
   changeScene<T = unknown>(name: string, input?: ChangeSceneInput): Promise<T> {
     return this.call(
       "PATCH",
@@ -1920,11 +2209,21 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game or hidden role game. undo brings back the background, music, ambience, trackers and turn order from before. Answers with the scene's note, for you, the ids of its board items in their saved order, and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
-  applyScene<T = unknown>(name: string): Promise<T> {
+  /** Get a saved scene's picture. One picture of one of your saved scenes as a data URL: its background, or with board, the board item at that place (0 is first), or with item, the one with that id. The session plan view calls it; assistants do not need it. A Read token is enough. */
+  getScenePicture<T = unknown>(name: string, input?: GetScenePictureInput): Promise<T> {
+    return this.call(
+      "GET",
+      `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/picture`,
+      input,
+    ) as Promise<T>;
+  }
+
+  /** Play a saved scene. Plays one of your saved scenes by name: its background, music and ambience for everyone, its look as your own, its board items for everyone in place of those your last scene put there (its hidden ones stay with you until you reveal them, its handouts go to their player alone), its trackers likewise in place of the last scene's, its turn order, your ready characters on the table when it says so, its gamebook story or crime case, its secret errands and its party game or hidden role game. A scene played before comes back as the group left it (`asLeft`): its board items where they were moved to, without those removed, the fog of war as uncovered, its trackers and its turn order; playing the scene that is on already leaves those as they are. fresh: true starts it from the beginning, as you prepared it. Writing its board, trackers or initiative anew does that too. undo takes the whole change back: what the scene put on the table goes, what it took away returns, and the scene from before is on again. Answers with the scene's note, for you, the ids of its board items from bottom to top (their saved order the first time), and `notHere`: players with a handout who are not at the table (or share a nickname); it stays hidden with you, to hand over with change_board_item to. next_scene plays the one after it. A Control token is needed. */
+  applyScene<T = unknown>(name: string, input?: ApplySceneInput): Promise<T> {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/scenes/${encodeURIComponent(name)}/apply`,
+      input,
     ) as Promise<T>;
   }
 
@@ -2095,7 +2394,7 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/gamesets`) as Promise<T>;
   }
 
-  /** Save a gameset. Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, ready characters (free again), board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
+  /** Save a gameset. Without id: makes a new gameset, not opened; copy: true starts it with the open one's saved scenes, ready characters (free again), stories, crime cases, board and background. With id: changes only the fields given. name up to 60 characters; game: a tag from list_games, the game everyone's Play tab opens on (opening the gameset puts everyone on it; changing it while open moves everyone but those who picked another game); cover: its icon in the list, 'find: <what it shows, in English>' picks a fitting freely licensed picture, or SVG markup, a data URL or an https link to a gif, webp, png, jpeg or avif, up to 100 KB, null removes it; finished: true folds it away with everything kept. Answers with the gameset's id and the list. A Control token is needed. */
   saveGameset<T = unknown>(input?: SaveGamesetInput): Promise<T> {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/gamesets`, input) as Promise<T>;
   }
@@ -2105,6 +2404,15 @@ export class Table {
     return this.call(
       "POST",
       `/tables/${encodeURIComponent(this.name)}/gamesets/${encodeURIComponent(id)}/open`,
+    ) as Promise<T>;
+  }
+
+  /** Move things to another gameset. Moves what you name out of the open gameset and into another one of this table (id, from list_gamesets; make a new one first with save_gameset): stories (any), and scenes and ready characters that you saved. Nothing is copied, so it takes no more space, and the table stays on the open gameset. A moved story starts from its first page there, and a moved ready character is free to pick again. Everything named moves, or nothing if a name is missing here or taken there. To move something back, open the other gameset and move it from there. A Control token is needed. */
+  moveToGameset<T = unknown>(id: string, input?: MoveToGamesetInput): Promise<T> {
+    return this.call(
+      "POST",
+      `/tables/${encodeURIComponent(this.name)}/gamesets/${encodeURIComponent(id)}/move`,
+      input,
     ) as Promise<T>;
   }
 
@@ -2242,7 +2550,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Write a gamebook story. Writes an interactive story that the whole table plays together: they read a page, everyone taps a choice, the most votes win. Invent your own world, people and text; use nothing from published gamebooks. pages: up to 150, the first one starts the story (or start: its id). A page has an id (letters, digits, - and _), a title, text (up to 4000 characters; 60 to 150 words read best aloud; blank lines make paragraphs) and up to 6 choices (2 or 3 are best), each with its text and to, the id of the page it leads to. A page without choices is an ending: write several. A choice can be risky: check names what helps in one or two words ("Climbing"), one player throws two dice for the group and 8 or more works, +2 if somebody is good at it; fail is the page after a bad throw, without it they lose a heart and still go on to to. Use up to 8 different checks in a story, the same words each time: each player picks one to be good at. gives and takes: items the group finds or loses on a page; needs on a choice: only a group with that item can take it, and the others see what it needs. hearts on a page: -1 hurts, 1 heals, once. hearts of the story: how many they start with (3); lost: the id of the ending for a group with none left, needed as soon as hearts can be lost. secret: text that only one player reads on that page, whoever is good at goodAt or else a different one each time; they decide what to tell. image: a picture for the page (a link, "find: words" for a free one, or SVG), up to 1 MB each and kept at the table, so give one to the pages that matter; give the same words again to reuse one; null removes it. recording: the id a page has once it was recorded (record_story); a page sent again without it loses its recording. music ({url} or {stop: true}) and ambience (loop ids from get_sounds) start with the page. lang: the language you write in ("en", "it"), used to read it aloud. The story is checked before it is saved: a choice that leads nowhere, a page nobody can reach, a path with no ending or an item nobody can find is refused with what to fix. draft: true saves it anyway, not playable until it is whole. add: true changes a saved story: pages with a known id replace that page, new ones join, remove takes pages out, the rest stays; write a long story in parts of 10 to 20 pages this way, as a draft until the last part. Without add a story of that name is replaced; undo brings it back. Up to 20 stories a gameset. Then tell the person its name and size, not what happens in it, and open it with open_story when they are ready. A Control token is needed. */
+  /** Write a gamebook story. Writes an interactive story that the whole table plays together: they read a page, everyone taps a choice, the most votes win. Invent your own world, people and text; use nothing from published gamebooks. pages: up to 150, the first one starts the story (or start: its id). A page has an id (letters, digits, - and _), a title, text (up to 4000 characters; 60 to 150 words read best aloud; blank lines make paragraphs) and up to 6 choices (2 or 3 are best), each with its text and to, the id of the page it leads to. A page without choices is an ending: write several. A choice can be risky: check names what helps in one or two words ("Climbing"), one player throws two dice for the group and 8 or more works, +2 if somebody is good at it; fail is the page after a bad throw, without it they lose a heart and still go on to to. Use up to 8 different checks in a story, the same words each time: each player picks one to be good at. gives and takes: items the group finds or loses on a page; needs on a choice: only a group with that item can take it, and the others see what it needs. hearts on a page: -1 hurts, 1 heals, once. hearts of the story: how many they start with (3); lost: the id of the ending for a group with none left, needed as soon as hearts can be lost. image: a picture for the page (a link, "find: words" for a free one, or SVG), up to 3 MB each and kept at the table, so give one to the pages that matter and prefer ones under 1 MB (they load faster, and a free table holds 25 MB in all); give the same words again to reuse one; null removes it. recording: the id a page has once it was recorded (record_story); a page sent again without it loses its recording. music ({url} or {stop: true}) and ambience (loop ids from get_sounds) start with the page. lang: the language you write in ("en", "it"), used to read it aloud. The story is checked before it is saved: a choice that leads nowhere, a page nobody can reach, a path with no ending or an item nobody can find is refused with what to fix. draft: true saves it anyway, not playable until it is whole. add: true changes a saved story: pages with a known id replace that page, new ones join, remove takes pages out, the rest stays; write a long story in parts of 10 to 20 pages this way, as a draft until the last part. Without add a story of that name is replaced; undo brings it back. Up to 20 stories a gameset. Then tell the person its name and size, not what happens in it, and open it with open_story when they are ready. A Control token is needed. */
   saveStory<T = unknown>(name: string, input?: SaveStoryInput): Promise<T> {
     return this.call(
       "PUT",
@@ -2269,7 +2577,7 @@ export class Table {
     ) as Promise<T>;
   }
 
-  /** Record a story's page. Puts a recording on one page of a story: "Read aloud" then plays it for everyone in place of the device's voice. audio: an https link to the file (a text-to-speech tool such as ElevenLabs gives one for each take; the table loads it now and keeps its own copy, so the link may expire) or a base64 data URL, MP3, M4A or WAV up to 2 MB, about two minutes; null removes the recording. Record the title, the text, "What do you do?" in the story's language (unless the text ends with a question, or the page is an ending) and the choices, never its secret, one take per page and the same voice throughout. The recording does not follow later changes to the page. It takes space at the table (a minute of MP3 is about 1 MB of the 25 MB a free table has). Only add audio you have the right to use. The answer says how many pages are recorded. undo does not bring a recording back. A Control token is needed. */
+  /** Record a story's page. Puts a recording on one page of a story: "Read aloud" then plays it for everyone in place of the device's voice. audio: an https link to the file (a text-to-speech tool such as ElevenLabs gives one for each take; the table loads it now and keeps its own copy, so the link may expire) or a base64 data URL, MP3, M4A or WAV up to 2 MB, about two minutes; null removes the recording. Record the title, the text, "What do you do?" in the story's language (unless the text ends with a question, or the page is an ending) and the choices, one take per page and the same voice throughout. The recording does not follow later changes to the page. It takes space at the table (a minute of MP3 is about 1 MB of the 25 MB a free table has). Only add audio you have the right to use. The answer says how many pages are recorded. undo does not bring a recording back. A Control token is needed. */
   recordStory<T = unknown>(name: string, page: string, input: RecordStoryInput): Promise<T> {
     return this.call(
       "PUT",
@@ -2341,7 +2649,7 @@ export class Table {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/back`) as Promise<T>;
   }
 
-  /** Read the page aloud. Everyone's device reads the open page aloud, its recording if it has one (record_story), else the device's own voice for the story's language, and goes on with each page the group turns to. on: false pauses, and calling it again goes on from there. restart: true reads the page from the top. In the same room only the device with the sound reads. A secret is never read. A Control token is needed. */
+  /** Read the page aloud. Everyone's device reads the open page aloud, its recording if it has one (record_story), else the device's own voice for the story's language, and goes on with each page the group turns to. on: false pauses, and calling it again goes on from there. restart: true reads the page from the top. In the same room only the device with the sound reads. A Control token is needed. */
   readStoryAloud<T = unknown>(input?: ReadStoryAloudInput): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/story/read`, input) as Promise<T>;
   }
@@ -2408,7 +2716,7 @@ export class Table {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/investigation/solve`) as Promise<T>;
   }
 
-  /** Write a crime case. Writes a crime case that the group solves in the investigation game, without a GM. Invent the crime, the people and the text; take nothing from published games or books, and use no real people. Work out first what really happened, then what each person knows, hides or gets wrong, then the proof. name: its title. lang: the language you write in ("en", "it"). intro: up to 4 paragraphs that everyone reads. time: start and end of the day as "15:00", and the minutes that travel (20), ask (5), search (10) and hint (10) take; the group cannot act once end has come. night: the name of the topic everyone is asked about, such as "Last night". ids are lowercase letters, digits and -. places (4 to 6 are good, up to 8): the group starts at the first; name, line (what one sees on arriving), people (ids of who is there; nobody moves), and to make a place searchable: things (6 to 8, id and name; a thing with the id of a clue is that clue, the others lead nowhere; mix the clues in) and look, what the one who searches reads for 20 seconds and describes to the others from memory: 40 to 70 words that mention the clues without pointing at them. image: a picture of the place (a link, "find: words" for a free one, or SVG), up to 1 MB, kept until you send another or null. people (5 or 6 are good, up to 12): name and who (a few words, no secrets); the victim is one too, at no place, so that others can be asked about them. say: their answers by topic, 1 to 3 sentences in their own voice: "night", the id of another person, or the id of a clue they are shown; otherwise: their answer to every topic not in say. gives: by topic, the clue that this answer brings. clues: name and text (what the group reads, not what it means). hints: text and until, in the order they are given: a hint is given while not all in until is known. until and of hold clue ids, or "person:topic" for an answer that was heard. noHint: when there is nothing left to point at. questions: 3 to 5 that close the case, with answers, right (the place of the right one, 0 is the first) and culprit: true on the one that asks who did it. endings: solved (all right), culprit (that one right) and wrong. truth: what really happened, as when and text. proof: 4 to 8 facts that show it, each with of and need (how many of them are enough, 1 unless set). The app checks that a group that stays together can find all the proof in time, and refuses the case with what to fix if not; `minutes` says how long that takes at best: leave a quarter of the time or more for wrong turns. draft: true saves it anyway, not playable until it is whole. add: true changes a saved case: places, people and clues with a known id replace that one, new ones join, and any other part you give replaces the old one; write a long case in 2 to 4 parts this way, as a draft until the last. Without add a case of that name is replaced; undo brings it back. `restarted`: a group was in the middle of it and has to begin again, as more than the words changed. Up to 20 cases a gameset. Then tell the person its name and how big it is, nothing of who did it or how, as they will want to play it; open it with open_investigation when they are ready. A Control token is needed. */
+  /** Write a crime case. Writes a crime case that the group solves in the investigation game, without a GM. Invent the crime, the people and the text; take nothing from published games or books, and use no real people. Work out first what really happened, then what each person knows, hides or gets wrong, then the proof. name: its title. lang: the language you write in ("en", "it"). intro: up to 4 paragraphs that everyone reads. time: start and end of the day as "15:00", and the minutes that travel (20), ask (5), search (10) and hint (10) take; the group cannot act once end has come. night: the name of the topic everyone is asked about, such as "Last night". ids are lowercase letters, digits and -. places (4 to 6 are good, up to 8): the group starts at the first; name, line (what one sees on arriving), people (ids of who is there; nobody moves), and to make a place searchable: things (6 to 8, id and name; a thing with the id of a clue is that clue, the others lead nowhere; mix the clues in) and look, what the one who searches reads for 20 seconds and describes to the others from memory: 40 to 70 words that mention the clues without pointing at them. image: a picture of the place (a link, "find: words" for a free one, or SVG), up to 3 MB, kept until you send another or null. people (5 or 6 are good, up to 12): name and who (a few words, no secrets); the victim is one too, at no place, so that others can be asked about them. say: their answers by topic, 1 to 3 sentences in their own voice: "night", the id of another person, or the id of a clue they are shown; otherwise: their answer to every topic not in say. gives: by topic, the clue that this answer brings. clues: name and text (what the group reads, not what it means). hints: text and until, in the order they are given: a hint is given while not all in until is known. until and of hold clue ids, or "person:topic" for an answer that was heard. noHint: when there is nothing left to point at. questions: 3 to 5 that close the case, with answers, right (the place of the right one, 0 is the first) and culprit: true on the one that asks who did it. endings: solved (all right), culprit (that one right) and wrong. truth: what really happened, as when and text. proof: 4 to 8 facts that show it, each with of and need (how many of them are enough, 1 unless set). The app checks that a group that stays together can find all the proof in time, and refuses the case with what to fix if not; `minutes` says how long that takes at best: leave a quarter of the time or more for wrong turns. draft: true saves it anyway, not playable until it is whole. add: true changes a saved case: places, people and clues with a known id replace that one, new ones join, and any other part you give replaces the old one; write a long case in 2 to 4 parts this way, as a draft until the last. Without add a case of that name is replaced; undo brings it back. `restarted`: a group was in the middle of it and has to begin again, as more than the words changed. Up to 20 cases a gameset. Then tell the person its name and how big it is, nothing of who did it or how, as they will want to play it; open it with open_investigation when they are ready. A Control token is needed. */
   saveInvestigationCase<T = unknown>(name: string, input?: SaveInvestigationCaseInput): Promise<T> {
     return this.call(
       "PUT",
@@ -2663,12 +2971,12 @@ export class Table {
     return this.call("GET", `/tables/${encodeURIComponent(this.name)}/safety`) as Promise<T>;
   }
 
-  /** Pause the scene. Shows everyone at the table that someone asked for a pause, without saying who, and pauses the shared music and the ambience. Only when the user asks for it. A Control token is needed. */
+  /** Pause the scene. Shows everyone at the table that someone asked for a pause, without saying who, and pauses the shared music, the ambience and a voice recording. Only when the user asks for it. A Control token is needed. */
   pauseTable<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/pause`) as Promise<T>;
   }
 
-  /** End the pause. Takes the pause away for everyone. The ambience that played before it starts again; the shared music stays paused. Only when the user asks for it. A Control token is needed. */
+  /** End the pause. Takes the pause away for everyone. The ambience that played before it starts again and a voice recording goes on; the shared music stays paused. Only when the user asks for it. A Control token is needed. */
   resumeTable<T = unknown>(): Promise<T> {
     return this.call("POST", `/tables/${encodeURIComponent(this.name)}/safety/resume`) as Promise<T>;
   }
@@ -2696,5 +3004,20 @@ export class Table {
     return this.call("PUT", `/tables/${encodeURIComponent(this.name)}/safety/wishes/mine`, input) as Promise<
       T
     >;
+  }
+
+  /** See whether the table is recorded. Who records the voices of this table, or asks to: `startedAt` is null while not everyone has answered, `agreed` of `asked` people agreed so far. `ms` is how much is recorded; `waits` says why nothing is recorded at the moment: `pause` (the scene is paused) or `lost` (the recorder's connection). null when nobody does. The sound itself is only on the device of whoever records. A Read token is enough. */
+  getRecording<T = unknown>(): Promise<T> {
+    return this.call("GET", `/tables/${encodeURIComponent(this.name)}/recording`) as Promise<T>;
+  }
+
+  /** Ask to record the voices. Asks everyone at the table, on their own screens, whether the user may record the voices into a sound file on the user's own device. It starts by itself once everyone agreed; one no ends it, and nobody can agree for someone else. Only when the user asks for it, while they are at the table in a browser or the desktop app (the Android app cannot record). A Control token is needed. */
+  askToRecord<T = unknown>(): Promise<T> {
+    return this.call("POST", `/tables/${encodeURIComponent(this.name)}/recording`) as Promise<T>;
+  }
+
+  /** Stop the recording. Stops the recording for everyone, or withdraws the ask. Whoever recorded can then save the file on their device. Anyone at the table may stop it, and nobody is told who did. Only when the user asks for it. A Control token is needed. */
+  stopRecording<T = unknown>(): Promise<T> {
+    return this.call("DELETE", `/tables/${encodeURIComponent(this.name)}/recording`) as Promise<T>;
   }
 }
